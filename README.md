@@ -17,6 +17,7 @@ New versions arrive on their own: open the app with internet on and it loads the
 - **Log:** a month calendar of every active day, plus a list of every run, workout and other activity. Any activity can be added to any day in a few taps: badminton, cycling, a run without GPS, or one you name yourself.
 - **Log by chat:** tell Claude what you did and it lands in the app. See below.
 - **Debrief:** for running, the weekly goal, distance per week, pace trend and next-run suggestion. For strength, the weekly goal, sets per week, balance between muscle areas and progress on every exercise. Both take your other activities into account when they suggest rest.
+- **Sleep:** log when you fell asleep and woke up. The Sleep tab shows your 7-night average, usual times, the last 14 nights, how steady your schedule is, and what the research says about how much sleep adults need.
 - **Food diary:** the Train tab opens Vector Fuel, a private page in Claude for meal photos and a daily menu.
 - **Private:** a PIN-locked section behind the lock icon at the top. Its entries never leave the phone and are not in the normal backup.
 - **Finish animation** after every run and workout.
@@ -42,6 +43,7 @@ Tell Claude what you did, for example "I played badminton for an hour" or "ran 3
 Weights start light (the empty 20 kg bar for squat and bench). After a session where every set reaches its target reps, the app raises the weight for next time. Otherwise it keeps the same weight.
 
 ## Versions
+- **v0.5** (Nov 2026): Sleep tab with a sleep log, 14-night chart, sleep analysis and research notes. The Train tab shows last night's sleep.
 - **v0.4** (Nov 2026): link to the food diary, a PIN-locked private section whose entries stay on the phone, and chat logging switched on.
 - **v0.3** (Nov 2026): activity calendar, other sports and activities, runs without GPS, log by chat, and rest advice that counts every kind of exercise.
 - **v0.2** (Nov 2026): guided workouts, rest and interval timers, workout log, strength debrief, workout finish animation, sound settings. Charts now show a value when tapped.

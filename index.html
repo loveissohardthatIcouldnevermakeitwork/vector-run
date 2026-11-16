@@ -17,7 +17,7 @@
 <style>
 :root{
   /* Layout: one-screen flight HUD. A circular pace reticle is the single bold element;
-     everything around it is quiet panels on a faint nav grid. Four stations in a bottom bar.
+     everything around it is quiet panels on a faint nav grid. Five stations in a bottom bar.
      Single dark theme by choice: this page commits to one visual world. */
   --void:#060912; --panel:#0c1322; --panel-2:#121d33; --line:#1f2e4b;
   --text:#dce8ff; --dim:#8696b8;
@@ -268,6 +268,24 @@ a.btn{display:block;text-decoration:none;color:inherit;text-align:center}
 #priv textarea{min-height:60px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* v0.5: sleep */
+nav{grid-template-columns:repeat(5,1fr)}
+nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
+#slBody{display:flex;flex-direction:column;gap:14px}
+#slBody a{color:var(--ice)}
+#slBody label{display:block}
+#slBody input[type=time],#slBody input[type=date]{display:block;width:100%;height:46px;margin-top:6px;background:var(--void);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:0 12px;font:500 16px var(--f-body);font-variant-numeric:tabular-nums}
+.slbig{font:700 30px var(--f-display);color:var(--ice);font-variant-numeric:tabular-nums}
+.slprev{font:600 15px var(--f-display);color:var(--ice);font-variant-numeric:tabular-nums}
+.slrow{width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-align:left;padding:9px 0;border-top:1px solid var(--line)}
+.slrow:first-of-type{border-top:0}
+.slrow .sd{grid-column:1;grid-row:1;font-size:14px}
+.slrow .hint{grid-column:1;grid-row:2;font-size:12.5px;font-variant-numeric:tabular-nums}
+.slrow b{grid-column:2;grid-row:1/3;font:600 14px var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.slrow b.short{color:var(--amber)}
+.lg i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.hit.on .bar{stroke:#dce8ff;stroke-width:1.5}
+.err{color:var(--amber);font-size:13.5px}
 </style>
 </head>
 <body>
@@ -373,7 +391,7 @@ a.btn{display:block;text-decoration:none;color:inherit;text-align:center}
       </div>
       <div class="panel">
         <span class="lab">Backup</span>
-        <p class="hint">Your runs, workouts and activities are stored on this phone. Copy a backup now and then, and before changing phones.</p>
+        <p class="hint">Your runs, workouts, activities and sleep are stored on this phone. Copy a backup now and then, and before changing phones.</p>
         <div class="row">
           <button class="btn small" id="copyBk" type="button">Copy backup</button>
           <button class="btn small" id="restoreBk" type="button">Restore from text</button>
@@ -393,12 +411,18 @@ a.btn{display:block;text-decoration:none;color:inherit;text-align:center}
     <section class="view" id="v-train">
       <h2>Training</h2>
       <div id="train" style="display:flex;flex-direction:column;gap:14px"></div>
-      <p class="hint" style="text-align:center">Vector v<span id="ver">0.4</span></p>
+      <p class="hint" style="text-align:center">Vector v<span id="ver">0.5</span></p>
+    </section>
+
+    <!-- SLEEP -->
+    <section class="view" id="v-sleep">
+      <h2>Sleep</h2>
+      <div id="slBody"></div>
     </section>
   </main>
 
   <nav id="nav">
-    <a href="#run">Run</a><a href="#log">Log</a><a href="#debrief">Debrief</a><a href="#train">Train</a>
+    <a href="#run">Run</a><a href="#log">Log</a><a href="#debrief">Debrief</a><a href="#train">Train</a><a href="#sleep">Sleep</a>
   </nav>
 </div>
 
@@ -471,7 +495,7 @@ a.btn{display:block;text-decoration:none;color:inherit;text-align:center}
 
 <script>
 (()=>{'use strict';
-const VERSION='0.4';
+const VERSION='0.5';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const mem={};
 const store={
@@ -479,10 +503,11 @@ const store={
   set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
   del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
 };
-const DEF={goal:3,effort:'steady',mode:'free',distKm:3,timeMin:20,ivRun:2,ivWalk:1,ivRounds:6,paceAdj:0,voice:true,beeps:true,wgoal:2,deb:'run',circ:{},myActs:[],lastAct:null};
+const DEF={goal:3,effort:'steady',mode:'free',distKm:3,timeMin:20,ivRun:2,ivWalk:1,ivRounds:6,paceAdj:0,voice:true,beeps:true,wgoal:2,deb:'run',circ:{},myActs:[],lastAct:null,sleepTarget:8};
 let S=Object.assign({},DEF,store.get('vector.settings',{}));
-let runs=store.get('vector.runs',[]),workouts=store.get('vector.workouts',[]),acts=store.get('vector.acts',[]);
-const save=()=>{store.set('vector.runs',runs);store.set('vector.workouts',workouts);store.set('vector.acts',acts);store.set('vector.settings',S)};
+let runs=store.get('vector.runs',[]),workouts=store.get('vector.workouts',[]),acts=store.get('vector.acts',[]),sleep=store.get('vector.sleep',[]);
+sleep=Array.isArray(sleep)?sleep.filter(x=>x&&typeof x.d==='string'&&isFinite(x.bed)&&isFinite(x.wake)&&x.wake>x.bed):[];
+const save=()=>{store.set('vector.runs',runs);store.set('vector.workouts',workouts);store.set('vector.acts',acts);store.set('vector.sleep',sleep);store.set('vector.settings',S)};
 
 /* ---------- helpers ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -1026,11 +1051,14 @@ function loadSampleActs(){
   });
   acts.sort(byStart);save();
 }
-$('#copyBk').onclick=async()=>{const txt=JSON.stringify({app:'vector',v:3,runs,workouts,acts,settings:S});
+$('#copyBk').onclick=async()=>{const txt=JSON.stringify({app:'vector',v:4,runs,workouts,acts,sleep,settings:S});
   try{await navigator.clipboard.writeText(txt);toast('Backup copied. Paste it somewhere safe, like a note to yourself.')}catch(e){$('#bkText').value=txt;toast('Copy was blocked. The backup text is in the box, select and copy it.')}};
 $('#restoreBk').onclick=()=>{try{const o=JSON.parse($('#bkText').value);if(!o||!Array.isArray(o.runs))throw 0;
   let n=0;const add=(arr,src,ok)=>{const ids=new Set(arr.map(r=>r.id));(Array.isArray(src)?src:[]).forEach(r=>{if(r&&r.id&&!ids.has(r.id)&&ok(r)){arr.push(r);n++}});arr.sort(byStart)};
   add(runs,o.runs,r=>isFinite(r.dist)&&isFinite(r.dur));add(workouts,o.workouts,w=>Array.isArray(w.ex)&&isFinite(w.dur));add(acts,o.acts,a=>typeof a.name==='string'&&isFinite(a.start));
+  (Array.isArray(o.sleep)?o.sleep:[]).forEach(x=>{if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.d)||!isFinite(x.bed)||!isFinite(x.wake)||x.wake-x.bed<36e5||x.wake-x.bed>576e5||sleep.some(y=>y.d===x.d))return;
+    const r={id:isFinite(x.id)&&!sleep.some(y=>y.id===x.id)?+x.id:uid(sleep,+x.wake),d:x.d,bed:+x.bed,wake:+x.wake};if(SLQL[x.q])r.q=x.q;if(x.sample)r.sample=true;sleep.push(r);n++});
+  sleep.sort((a,b)=>a.wake-b.wake);
   save();$('#bkText').value='';renderLog();toast(n+' entr'+(n===1?'y':'ies')+' restored.')}catch(e){toast('That text is not a Vector backup. Paste the full text from Copy backup.')}};
 
 /* ---------- log by chat ---------- */
@@ -1252,6 +1280,216 @@ function tipOn(ev){
   const o=p.querySelector('.tip');if(o)o.textContent=t.dataset.tip;
 }
 ['pointerover','focusin','click'].forEach(n=>$('#debrief').addEventListener(n,tipOn));
+
+/* ---------- sleep ---------- */
+/* One record per night, dated by the morning you woke up:
+   {id, d:'YYYY-MM-DD', bed:ms, wake:ms, q?:'rested'|'ok'|'tired', sample?}. Kept only on this phone (vector.sleep). */
+const SLQ=[['rested','Rested'],['ok','Okay'],['tired','Tired']],SLQL=Object.fromEntries(SLQ);
+const slKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const slKeyT=k=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(k||'');return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():NaN};
+const slHM=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const slToMin=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m&&+m[1]<24&&+m[2]<60?(+m[1])*60+(+m[2]):null};
+const slMinOf=n=>Math.round((n.wake-n.bed)/60000);
+const slShift=(k,days)=>{const d=new Date(slKeyT(k));d.setDate(d.getDate()+days);return slKey(d.getTime())};
+/* Clock times as minutes after 18:00, so bedtimes of 23:30 and 01:00 sit next to each other. */
+const slRel=t=>{const d=new Date(t);return(d.getHours()*60+d.getMinutes()+360)%1440};
+const slFromRel=m=>{const x=((Math.round(m)+1080)%1440+1440)%1440;return pad(Math.floor(x/60))+':'+pad(x%60)};
+const slMedian=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
+const slSd=a=>{if(a.length<2)return 0;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/(a.length-1))};
+const slT=()=>Math.max(7,Math.min(9,+S.sleepTarget||8));
+const slFT=h=>h%1?Math.floor(h)+' h 30 min':h+' h';
+const slHm=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
+function slBuild(d,bedHM,wakeHM){
+  const day=slKeyT(d),bm=slToMin(bedHM),wm=slToMin(wakeHM);
+  if(!isFinite(day)||bm==null||wm==null)return null;
+  const w=new Date(day);w.setHours(0,wm,0,0);
+  const b=new Date(day);b.setHours(0,bm,0,0);if(bm>wm)b.setDate(b.getDate()-1);
+  return{bed:b.getTime(),wake:w.getTime(),min:Math.round((w-b)/60000)};
+}
+function slLastN(n){const from=slKeyT(slShift(slKey(Date.now()),-(n-1)));return sleep.filter(x=>slKeyT(x.d)>=from)}
+function slUsual(){
+  const L=slLastN(14);if(L.length<3)return null;
+  const r=a=>slFromRel(Math.round(slMedian(a)/5)*5);
+  return{bed:r(L.map(n=>slRel(n.bed))),wake:r(L.map(n=>slRel(n.wake)))};
+}
+let slF=null,slDel=false,slMsg='';
+function slOpen(d){
+  const ex=sleep.find(x=>x.d===d);
+  if(ex)slF={d,orig:d,bed:slHM(ex.bed),wake:slHM(ex.wake),q:ex.q||null};
+  else{
+    const u=slUsual(),last=sleep.slice().sort((a,b)=>b.wake-a.wake)[0];
+    slF={d,orig:null,bed:u?u.bed:last?slHM(last.bed):'23:30',wake:u?u.wake:last?slHM(last.wake):'07:30',q:null};
+  }
+  slDel=false;slMsg='';
+}
+const slPrevText=n=>n&&n.min>=60&&n.min<=960?fDur(n.min)+' of sleep':'Check the times.';
+function slSave(){
+  const F=slF;if(!F)return;
+  const n=slBuild(F.d,F.bed,F.wake);
+  if(!n||n.min<60||n.min>960){slMsg='Those times don’t add up to a night of sleep. Check when you fell asleep and woke up.';renderSleep();return}
+  if(n.wake>Date.now()+15*60e3){slMsg='That wake-up time hasn’t happened yet. Check the date and the time.';renderSleep();return}
+  const old=sleep.find(x=>x.d===(F.orig||F.d));
+  sleep=sleep.filter(x=>x.d!==F.d&&x.d!==F.orig);
+  const rec={id:old?old.id:uid(sleep,n.wake),d:F.d,bed:n.bed,wake:n.wake};if(SLQL[F.q])rec.q=F.q;
+  sleep.push(rec);sleep.sort((a,b)=>a.wake-b.wake);save();
+  slF=null;slMsg='';renderSleep();$('#main').scrollTop=0;
+  toast(fDur(n.min)+' of sleep saved.'+(n.min<420?' That’s under 7 hours.':''));
+}
+function slInsights(){
+  const out=[],T=slT()*60,L7=slLastN(7),L14=slLastN(14),L28=slLastN(28);
+  if(L7.length<3)return[{t:'info',h:'Log a few more nights',p:'The analysis starts once you have 3 nights logged in the last week.'}];
+  const avg=Math.round(L7.reduce((s,n)=>s+slMinOf(n),0)/L7.length),H='About '+fDur(avg)+' a night this week';
+  if(avg<420)out.push({t:'warn',h:H,p:'That’s under the 7 hours adults need. Sleeping less than that on a regular basis is linked to worse performance, more mistakes and accidents, weaker immunity, and in the long run weight gain, high blood pressure and heart disease. Try going to bed 30 minutes earlier.'});
+  else if(avg>540)out.push({t:'info',h:H,p:'More than 9 hours can be normal for young adults, after a run of short nights, or when you’re ill. If you sleep this long and still feel tired, ask a doctor.'});
+  else if(avg<T)out.push({t:'info',h:H,p:'Enough for health, and '+fDur(T-avg)+' short of your '+slFT(T/60)+' target. A slightly earlier bedtime is the easiest way to close the gap.'});
+  else out.push({t:'good',h:H,p:'That meets your '+slFT(T/60)+' target. Keep it there.'});
+  const short=L14.filter(n=>slMinOf(n)<360).length;
+  if(short>=2)out.push({t:'warn',h:short+' nights under 6 hours in two weeks',p:'Very short nights cut performance and raise the chance of mistakes and accidents. On the day after one, keep training easy.'});
+  if(L14.length>=5){
+    const sd=Math.round(slSd(L14.map(n=>slRel(n.bed))));
+    if(sd>=60)out.push({t:'warn',h:'Bedtime varies by about ±'+fDur(sd),p:'Regular timing matters as well as hours. In a study of 60,000 adults, a steady sleep schedule predicted a lower risk of early death better than total sleep time did. Aim to fall asleep and get up within the same hour each day.'});
+    else if(sd<=30)out.push({t:'good',h:'Steady bedtime',p:'Your bedtime stays within '+(sd<5?'a few minutes':'about ±'+sd+' min')+'. A regular schedule is one of the best things you can do for sleep.'});
+  }
+  const wd=n=>new Date(slKeyT(n.d)).getDay(),free=L28.filter(n=>wd(n)===0||wd(n)===6),work=L28.filter(n=>wd(n)>=1&&wd(n)<=5);
+  if(free.length>=2&&work.length>=3){
+    const mid=n=>slRel(n.bed)+slMinOf(n)/2,diff=Math.round(slMedian(free.map(mid))-slMedian(work.map(mid)));
+    if(Math.abs(diff)>=60)out.push({t:'info',h:'Weekend sleep runs '+fDur(Math.abs(diff))+' '+(diff>0?'later':'earlier'),p:'Sleep researchers call this social jetlag. In a survey of about 1,000 adults, each hour of it was linked to worse mood, more sleepiness and an 11% higher chance of heart disease. Keep weekend wake-ups within an hour of weekdays.'});
+  }
+  const tired=L7.filter(n=>n.q==='tired').length;
+  if(tired>=3&&avg>=420)out.push({t:'info',h:'Tired on '+tired+' mornings despite 7+ hours',p:'The problem may be how well you sleep rather than how long. See a doctor if it keeps up, or if someone notices you snore loudly or stop breathing in your sleep.'});
+  const ends=runs.concat(workouts).filter(x=>!x.sample&&isFinite(x.start)).map(x=>x.start+(+x.dur||0)*1000);
+  const late=L14.filter(n=>!n.sample&&ends.some(e=>e>=n.bed-36e5&&e<=n.bed+18e5)).length;
+  if(late>=2)out.push({t:'info',h:'Training ended close to bedtime on '+late+' nights',p:'Evening exercise doesn’t harm sleep, but hard sessions that end within about an hour of bed may. If those nights felt worse, finish earlier.'});
+  return out;
+}
+function slChart(){
+  const today=slKey(Date.now()),R=[];
+  for(let i=13;i>=0;i--){const k=slShift(today,-i);R.push({k,n:sleep.find(x=>x.d===k)})}
+  let lo=180,hi=1080;   /* minutes after 18:00 the evening before: 21:00 to 12:00 */
+  R.forEach(r=>{if(!r.n)return;const base=slKeyT(r.k)-6*36e5;lo=Math.min(lo,Math.floor((r.n.bed-base)/36e5)*60);hi=Math.max(hi,Math.ceil((r.n.wake-base)/36e5)*60)});
+  lo=Math.max(-360,lo);hi=Math.min(1800,hi);
+  const L=50,Rm=46,W=320-L-Rm,x=m=>L+(m-lo)/(hi-lo)*W,RH=17,top=22,H=top+R.length*RH+4;
+  let g='';
+  for(let m=Math.ceil(lo/180)*180;m<=hi;m+=180){const xx=x(m).toFixed(1);g+=`<line x1="${xx}" x2="${xx}" y1="${top-4}" y2="${H-2}" stroke="#1f2e4b"/><text x="${xx}" y="11" text-anchor="middle">${slFromRel(m)}</text>`}
+  let s='';
+  R.forEach((r,i)=>{
+    const y=top+i*RH,cur=r.k===today,dt=new Date(slKeyT(r.k)),lab=dt.toLocaleDateString('en-US',{weekday:'short'})+' '+dt.getDate();
+    if(r.n){
+      const base=slKeyT(r.k)-6*36e5,b=Math.max(lo,(r.n.bed-base)/60000),w=Math.min(hi,(r.n.wake-base)/60000),m=slMinOf(r.n),x1=x(b),x2=x(w);
+      s+=`<g class="hit" tabindex="0" data-tip="${esc(fDate(slKeyT(r.k))+' · '+slHM(r.n.bed)+' to '+slHM(r.n.wake)+' · '+fDur(m)+(r.n.q?' · '+SLQL[r.n.q]:''))}"><rect x="0" y="${y}" width="320" height="${RH}" fill="transparent"/><text x="0" y="${y+12}"${cur?' class="hi"':''}>${lab}</text><rect class="bar" x="${x1.toFixed(1)}" y="${y+3}" width="${Math.max(4,x2-x1).toFixed(1)}" height="10" rx="3" fill="${m<420?'#ffb347':'#7fe9ff'}"/><text x="320" y="${y+12}" text-anchor="end"${cur?' class="hi"':''}>${slHm(m)}</text></g>`;
+    }else s+=`<g><text x="0" y="${y+12}" opacity=".5">${lab}</text><line x1="${L}" x2="${320-Rm}" y1="${y+8}" y2="${y+8}" stroke="#1f2e4b" stroke-dasharray="2 4"/></g>`;
+  });
+  const last=sleep.slice().sort((a,b)=>b.wake-a.wake)[0];
+  return`<div class="panel"><div class="ch"><span class="lab">Last 14 nights</span><span class="tip">${last?esc(fDate(slKeyT(last.d))+' · '+fDur(slMinOf(last))):''}</span></div>
+    <svg class="chart" viewBox="0 0 320 ${H}" role="img" aria-label="When you fell asleep and woke up over the last 14 nights">${g}${s}</svg>
+    <div class="lg"><span><i style="background:#7fe9ff"></i>7 hours or more</span><span><i style="background:#ffb347"></i>Under 7 hours</span></div>
+    <span class="hint">Each bar runs from falling asleep to waking up, dated by the morning. Tap a night to read it.</span></div>`;
+}
+function slFormHtml(){
+  const F=slF,today=slKey(Date.now()),n=slBuild(F.d,F.bed,F.wake),canCancel=!!F.orig||F.d!==today||sleep.some(x=>x.d===today);
+  const title=F.orig?'Edit · '+fDate(slKeyT(F.d)):F.d===today?'Last night':'Log a night';
+  return`<div class="panel mark" id="slForm"><div class="th2"><span class="lab">${esc(title)}</span>${canCancel?`<button class="lnk" type="button" data-sl="cancel">Cancel</button>`:''}</div>
+    <div class="row"><div><label class="lab" for="slBed">Fell asleep</label><input type="time" id="slBed" value="${esc(F.bed)}"></div><div><label class="lab" for="slWake">Woke up</label><input type="time" id="slWake" value="${esc(F.wake)}"></div></div>
+    <p class="slprev" id="slPrev" aria-live="polite">${slPrevText(n)}</p>
+    <div><span class="lab">How do you feel?</span><div class="chips" style="margin-top:6px">${SLQ.map(o=>`<button type="button" data-sl="q" data-v="${o[0]}" aria-pressed="${F.q===o[0]}">${o[1]}</button>`).join('')}</div></div>
+    <div><label class="lab" for="slDay">Woke up on</label><input type="date" id="slDay" value="${esc(F.d)}" max="${today}"></div>
+    ${slMsg?`<p class="err" role="alert">${esc(slMsg)}</p>`:''}
+    <button class="btn primary" type="button" data-sl="save">Save</button>
+    ${F.orig?(slDel?`<div class="row"><button class="btn small stop" type="button" data-sl="del2">Delete for good</button><button class="btn small" type="button" data-sl="del0">Keep</button></div>`:`<button class="btn small" type="button" data-sl="del1">Delete this night</button>`):''}
+  </div>`;
+}
+function slSummaryHtml(n){
+  const m=slMinOf(n),T=slT();
+  const v=m<360?'A short night. Keep today’s training easy.':m<420?'Under the 7 hours adults need.':m<T*60?'Enough for health, '+fDur(T*60-m)+' short of your '+slFT(T)+' target.':'That meets your '+slFT(T)+' target.';
+  return`<div class="panel mark"><div class="th2"><span class="lab">Last night</span><button class="lnk" type="button" data-sl="edit" data-d="${n.d}">Edit</button></div>
+    <div class="slbig">${fDur(m)}</div><p class="hint">Asleep ${slHM(n.bed)} · Up ${slHM(n.wake)}${n.q?' · '+SLQL[n.q]:''}</p><p>${v}</p>
+    <button class="btn small" type="button" data-sl="other">Log another night</button></div>`;
+}
+function slTargetHtml(){
+  const T=slT();
+  return`<div class="panel"><span class="lab">Your sleep target</span>
+    <div class="stepper"><span>Target</span><button type="button" data-sl="target" data-d="-0.5" aria-label="Lower the target">−</button><output>${slFT(T)}</output><button type="button" data-sl="target" data-d="0.5" aria-label="Raise the target">+</button></div>
+    <p class="hint">Adults need at least 7 hours. When you train hard, more helps: athletes who usually slept about 7 hours did better after adding roughly 45 minutes to 2 hours a night.</p></div>`;
+}
+function slHistHtml(){
+  const L=sleep.slice().sort((a,b)=>b.wake-a.wake).slice(0,30);
+  return`<div class="panel"><span class="lab">Nights</span>${L.map(n=>{const m=slMinOf(n);return`<button type="button" class="slrow" data-sl="edit" data-d="${n.d}"><span class="sd">${fDate(slKeyT(n.d))}${n.sample?'<span class="tag">SAMPLE</span>':''}</span><span class="hint">${slHM(n.bed)} to ${slHM(n.wake)}${n.q?' · '+SLQL[n.q]:''}</span><b class="${m<420?'short':''}">${fDur(m)}</b></button>`}).join('')}<span class="hint">Dated by the morning you woke up. Tap a night to change or delete it.</span></div>`;
+}
+function slFactsHtml(){
+  const a=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  return`<div class="panel"><h2 style="color:var(--text)">What the research says</h2><ul class="plain">
+    <li>Adults need 7 or more hours a night, regularly. Less is linked to weight gain, high blood pressure, heart disease, depression, weaker immunity, worse performance and more accidents. More than 9 hours can be normal for young adults, after short nights, or when ill.</li>
+    <li>Timing matters as well as hours. In a study of 60,000 adults, a regular sleep schedule predicted a lower risk of early death better than total sleep time did.</li>
+    <li>Going to bed and getting up later at weekends is called social jetlag. Each hour of it was linked to worse mood, more sleepiness and higher odds of heart disease.</li>
+    <li>For training, extra sleep helps: athletes who usually slept about 7 hours performed better after adding roughly 45 minutes to 2 hours a night, and naps helped too.</li>
+    <li>A strong dose of caffeine, about 2 to 3 cups of coffee, taken 6 hours before bed cut sleep by more than an hour, and people didn’t notice. Have your last coffee at least 6 hours before bed.</li>
+    <li>Evening exercise doesn’t harm sleep. Only hard sessions that end within about an hour of bedtime may.</li>
+    <li>Go to bed and get up at the same times every day, weekends included.</li>
+    <li>See a doctor if poor sleep goes on for months or makes daily life hard, or if someone notices you snore loudly or stop breathing in your sleep.</li>
+  </ul><p class="hint">Log your best guess of when you fell asleep. Time spent lying awake doesn’t count.</p>
+  <p class="hint">Sources: ${[a('https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/','AASM and SRS, 2015'),a('https://pubmed.ncbi.nlm.nih.gov/37738616/','Windred et al., 2024'),a('https://aasm.org/social-jet-lag-is-associated-with-worse-mood-poorer-health-and-heart-disease/','AASM on social jetlag, 2017'),a('https://pmc.ncbi.nlm.nih.gov/articles/PMC10354314/','Cunha et al., 2023'),a('https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807/','Drake et al., 2013'),a('https://pubmed.ncbi.nlm.nih.gov/30374942/','Stutz et al., 2019'),a('https://www.nhs.uk/conditions/insomnia/','NHS')].join(' · ')}</p></div>`;
+}
+function renderSleep(){
+  const B=$('#slBody'),today=slKey(Date.now()),ln=sleep.find(x=>x.d===today);
+  if(!slF&&!ln)slOpen(today);
+  let h=slF?slFormHtml():slSummaryHtml(ln);
+  if(!sleep.length){
+    B.innerHTML=h+`<div class="panel"><p class="hint">Log a few nights and this page shows your average, how steady your schedule is, and how it compares with what adults need.</p><button class="btn small" type="button" data-sl="sample">Load sample nights</button></div>`+slTargetHtml()+slFactsHtml();
+    return;
+  }
+  if(sleep.some(x=>x.sample))h+=`<div class="panel warn"><p class="hint">Nights tagged SAMPLE are made-up examples, not yours.</p><button class="btn small" type="button" data-sl="clearsample">Remove sample nights</button></div>`;
+  const L7=slLastN(7),avg=L7.length?Math.round(L7.reduce((s,n)=>s+slMinOf(n),0)/L7.length):null,u=slUsual();
+  h+=`<div class="stats"><div class="stat"><span class="lab">7-night avg</span><b>${avg==null?'–':slHm(avg)}</b></div><div class="stat"><span class="lab">Usual sleep</span><b>${u?u.bed:'–'}</b></div><div class="stat"><span class="lab">Usual wake</span><b>${u?u.wake:'–'}</b></div></div>`;
+  h+=slChart();
+  h+=`<div class="panel"><span class="lab">What your sleep log says</span>${slInsights().map(i=>`<div class="ins" data-t="${i.t}"><div><b>${esc(i.h)}</b><span>${esc(i.p)}</span></div></div>`).join('')}</div>`;
+  B.innerHTML=h+slTargetHtml()+slHistHtml()+slFactsHtml();
+}
+function sleepLine(){
+  const n=sleep.find(x=>x.d===slKey(Date.now())&&!x.sample);
+  if(n){const m=slMinOf(n);return`<p class="hint">Last night: ${fDur(m)} of sleep.${m<360?' After a short night, keep today’s training easy.':''}</p>`}
+  const hr=new Date().getHours();
+  return hr>=5&&hr<15?`<a class="lnk" href="#sleep" style="padding-left:0;align-self:flex-start">Log last night’s sleep</a>`:'';
+}
+function loadSampleSleep(){
+  const today=slKey(Date.now());
+  const WK=[['00:30','07:40','ok'],['01:10','07:35','tired'],['00:50','07:50','ok'],['02:00','07:40','tired'],['00:40','07:45','ok'],['01:00','07:40','tired'],['00:20','07:50','rested'],['23:20','07:40','rested'],['02:00','07:45','tired']];
+  const WE=[['02:10','10:30','rested'],['02:40','11:10','rested'],['02:30','10:40','rested'],['03:20','11:20','ok']];
+  let a=0,b=0;
+  for(let ago=13;ago>=1;ago--){
+    const k=slShift(today,-ago),wd=new Date(slKeyT(k)).getDay(),p=wd===0||wd===6?WE[b++%WE.length]:WK[a++%WK.length];
+    if(sleep.some(x=>x.d===k))continue;
+    const n=slBuild(k,p[0],p[1]);if(n)sleep.push({id:uid(sleep,n.wake),d:k,bed:n.bed,wake:n.wake,q:p[2],sample:true});
+  }
+  sleep.sort((x,y)=>x.wake-y.wake);save();
+}
+$('#slBody').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const a=b.dataset.sl;if(!a)return;
+  if(a==='q'&&slF)slF.q=slF.q===b.dataset.v?null:b.dataset.v;
+  else if(a==='save'){slSave();return}
+  else if(a==='cancel'){slF=null;slMsg='';slDel=false}
+  else if(a==='edit'){slOpen(b.dataset.d);renderSleep();$('#main').scrollTop=0;return}
+  else if(a==='other'){const t=slKey(Date.now());let k=slShift(t,-1);for(let i=1;i<=14;i++){const c=slShift(t,-i);if(!sleep.some(x=>x.d===c)){k=c;break}}slOpen(k)}
+  else if(a==='del1')slDel=true;
+  else if(a==='del0')slDel=false;
+  else if(a==='del2'&&slF&&slF.orig){const d=slF.orig;sleep=sleep.filter(x=>x.d!==d);save();slF=null;slDel=false;toast('Night deleted.')}
+  else if(a==='target'){S.sleepTarget=Math.max(7,Math.min(9,slT()+(+b.dataset.d)));save()}
+  else if(a==='sample'){loadSampleSleep();toast('Sample nights loaded. They are tagged SAMPLE.')}
+  else if(a==='clearsample'){sleep=sleep.filter(x=>!x.sample);save()}
+  renderSleep();
+});
+$('#slBody').addEventListener('input',e=>{
+  const t=e.target;if(!slF)return;
+  if(t.id==='slBed')slF.bed=t.value;else if(t.id==='slWake')slF.wake=t.value;else return;
+  const p=$('#slPrev');if(p)p.textContent=slPrevText(slBuild(slF.d,slF.bed,slF.wake));
+});
+$('#slBody').addEventListener('change',e=>{
+  const t=e.target;if(t.id!=='slDay'||!slF)return;
+  const v=/^\d{4}-\d{2}-\d{2}$/.test(t.value)&&t.value<=slKey(Date.now())?t.value:slF.d;
+  if(v!==slF.orig&&sleep.some(x=>x.d===v))slOpen(v);else{slF.d=v;slDel=false;slMsg=''}
+  renderSleep();
+});
+['pointerover','focusin','click'].forEach(n=>$('#slBody').addEventListener(n,tipOn));
 
 /* ---------- train ---------- */
 /* Exercise library. type: w = weighted reps, bw = bodyweight reps, t = timed hold.
@@ -1538,7 +1776,7 @@ function routCard(r){
 function renderTrain(){
   const key='vector.done.'+dayStart(Date.now()),done=store.get(key,{}),tp=todayPick(),tr=tp.rid?ROUT.find(r=>r.id===tp.rid):null;
   $('#train').innerHTML=
-    `<div class="panel mark"><span class="lab">Today</span><p><b>${tp.h}.</b> ${tp.p}</p>${tr?`<button class="btn" type="button" data-start="${tr.id}">Start ${tr.n}</button>`:''}</div>`+
+    `<div class="panel mark"><span class="lab">Today</span><p><b>${tp.h}.</b> ${tp.p}</p>${sleepLine()}${tr?`<button class="btn" type="button" data-start="${tr.id}">Start ${tr.n}</button>`:''}</div>`+
     `<div class="panel"><span class="lab">Food diary</span><p class="hint">Photos of your meals, a menu for today, and enough protein for your training. It opens your private Vector Fuel page in Claude.</p><a class="btn" href="${FUEL}${fuelHash()}" target="_blank" rel="noopener">Open food diary</a></div>`+
     `<h2 class="sub">Workouts</h2>`+ROUT.map(routCard).join('')+
     `<div class="panel"><span class="lab">Sound for runs and workouts</span><label class="toggle"><input type="checkbox" id="optVoice"${S.voice?' checked':''}> Voice cues</label><label class="toggle"><input type="checkbox" id="optBeeps"${S.beeps!==false?' checked':''}> Beeps</label><span class="hint">Your phone also vibrates when a timer ends.</span></div>`+
@@ -1845,17 +2083,17 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pv.open)pvLock()});
 
 /* ---------- routing and boot ---------- */
-const VIEWS=['run','log','debrief','train'];
+const VIEWS=['run','log','debrief','train','sleep'];
 function route(){
   if(pv.open)pvLock();
   let v=location.hash.slice(1);if(!VIEWS.includes(v))v='run';
   VIEWS.forEach(n=>$('#v-'+n).classList.toggle('on',n===v));
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-  if(v==='run'){renderIdle();if(R)paint()}if(v==='log')renderLog();if(v==='debrief')renderDebrief();if(v==='train')renderTrain();
+  if(v==='run'){renderIdle();if(R)paint()}if(v==='log')renderLog();if(v==='debrief')renderDebrief();if(v==='train')renderTrain();if(v==='sleep')renderSleep();
   $('#main').scrollTop=0;
   if(v==='log'&&Date.now()-syncTry>60000)syncInbox();
 }
-function refresh(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'run';if(v==='run')renderIdle();else if(v==='log')renderLog();else if(v==='debrief')renderDebrief();else renderTrain()}
+function refresh(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'run';if(v==='run')renderIdle();else if(v==='log')renderLog();else if(v==='debrief')renderDebrief();else if(v==='sleep')renderSleep();else renderTrain()}
 addEventListener('hashchange',route);
 const lost=store.get('vector.active',null);
 if(lost&&lost.dist>=50&&!runs.some(r=>r.id===lost.id)){runs.push(lost);save();setTimeout(()=>toast('An unfinished run was recovered and saved to your log.'),600)}
@@ -1874,7 +2112,7 @@ if(wa&&Array.isArray(wa.ex)&&wa.ex.length){
     if(rec.nsets&&!workouts.some(w=>w.id===rec.id)){workouts.push(rec);workouts.sort((a,b)=>a.start-b.start);save();setTimeout(()=>toast('An unfinished workout was saved to your log.'),600)}
   }
 }
-if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': your food diary opens from the Train tab.'),900)}
+if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': log your sleep in the new Sleep tab.'),900)}
 syncInbox();
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 })();

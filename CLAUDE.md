@@ -79,13 +79,17 @@ Strength workout (`k: "w"`):
 
 The lock icon in the header opens a PIN-locked private section. Its entries are kept only on the phone (`vector.priv`, `vector.pin`). Never log anything to it by chat, never write anything about its contents into this repository, and don't bring it up unless the owner does. Keep it out of the calendar, the log, the debrief, the main backup, toasts and finish animations.
 
+## Sleep
+
+The Sleep tab keeps one record per night in `vector.sleep`, only on the phone: `{id, d, bed, wake, q}`, where `d` is the date they woke up, `bed` and `wake` are timestamps in ms, and `q` is `rested`, `ok` or `tired`. Sleep is not part of `inbox.json`, so it cannot be logged by chat. If the owner tells you their sleep, say it goes in the Sleep tab. Adding sleep to chat logging would put their sleep times in the public file, so do it only if they ask for it and agree to that.
+
 ## Food diary
 
 The food diary is a separate private page in the owner's Claude account, Vector Fuel (https://claude.ai/artifact/7cLKWHQs7rsB6JJSz6FMip). Its code and data are not in this repository. The Train tab links to it and adds `#train-run`, `#train-strength`, `#train-sport` or a combination for today's training. Before writing to its database, read the page with the artifact tools for the data format.
 
 ## Changing the app
 
-- All code is in `index.html`. Storage keys are `vector.runs`, `vector.workouts`, `vector.acts`, `vector.settings`, `vector.sync`, `vector.priv`, `vector.pin` and `vector.ver`. Never rename them or change the shape of saved records in a way old data cannot survive: the log on the phone would be lost.
+- All code is in `index.html`. Storage keys are `vector.runs`, `vector.workouts`, `vector.acts`, `vector.sleep`, `vector.settings`, `vector.sync`, `vector.priv`, `vector.pin` and `vector.ver`. Never rename them or change the shape of saved records in a way old data cannot survive: the log on the phone would be lost.
 - For a new version: bump `VERSION` and the `#ver` text in `index.html`, bump the cache name in `sw.js`, and add a line to Versions in `README.md`.
 - Test in a phone-sized headless browser before pushing: a full run in the simulated demo, one workout, the Log calendar, and a chat sync against a local copy of `inbox.json`.
 - Push to `main`, wait about a minute, then confirm the live page serves the new `VERSION`.
