@@ -1,6 +1,16 @@
 {
   "v": 1,
   "about": "Entries Claude adds from chat. The Vector app reads this file and copies new entries into the log on the phone. Format and rules are in CLAUDE.md.",
-  "items": [],
+  "items": [
+    {
+      "id": "c-20261112-01",
+      "k": "a",
+      "date": "2026-11-12",
+      "type": "badminton",
+      "name": "Badminton",
+      "min": null,
+      "feel": "hard"
+    }
+  ],
   "removed": []
 }

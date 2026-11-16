@@ -234,6 +234,38 @@ h2.sub{margin-top:8px}
 input[type=text]{width:100%;height:46px;background:var(--void);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:0 12px;font:500 16px var(--f-body)}
 input[type=text]::placeholder{color:var(--dim)}
 .tag.n{color:var(--dim);border-color:var(--line)}
+/* v0.4: private section and food diary link */
+header{align-items:center}
+.hr{display:flex;align-items:center;gap:8px}
+.lockbtn{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:3px;color:var(--dim)}
+.lockbtn svg{width:14px;height:14px}
+a.btn{display:block;text-decoration:none;color:inherit;text-align:center}
+#priv a{color:var(--ice)}
+.th2{display:flex;justify-content:space-between;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
+.lnk{color:var(--ice);font:600 11px var(--f-display);letter-spacing:.14em;text-transform:uppercase;padding:8px}
+#priv{position:fixed;inset:0;z-index:16;display:none;overflow-y:auto;background:var(--void);background-image:linear-gradient(rgba(127,233,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(127,233,255,.035) 1px,transparent 1px);background-size:32px 32px}
+#priv.on{display:block}
+.pvin{max-width:520px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.pvlock{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;margin:auto 0;padding:16px 0}
+.pvico{width:34px;height:34px;color:var(--ice)}
+.pvt{font:700 18px var(--f-display);letter-spacing:.06em;text-wrap:balance}
+.dots{display:flex;gap:16px;margin:8px 0 2px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--dim)}
+.dots i.on{background:var(--ice);border-color:var(--ice);box-shadow:0 0 10px rgba(127,233,255,.5)}
+.pvmsg{min-height:1.45em;color:var(--amber);font-size:13.5px}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px}
+.pad button{height:62px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);font:600 24px var(--f-display)}
+.pad button:active{background:var(--line)}
+.pad .pk2{font:600 11px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);background:none;border-color:transparent}
+.pad .pk2[data-pv=back]{font-size:22px}
+.pvh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.btn.pvq{font-size:15px;letter-spacing:.14em;min-height:56px;border-color:rgba(127,233,255,.5);color:var(--ice)}
+.pvrow{width:100%;display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.pvrow svg{width:9px;height:9px;fill:var(--ice)}
+.pvrow b{font:600 14px var(--f-display)}
+.pvrow .more{font:600 10.5px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ice)}
+.pvnote{color:var(--mint);font-size:13.5px}
+#priv textarea{min-height:60px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -242,7 +274,7 @@ input[type=text]::placeholder{color:var(--dim)}
 <div id="app">
   <header>
     <div class="brand">VEC<i>/</i>TOR</div>
-    <span class="chip" id="gps">GPS standby</span>
+    <div class="hr"><span class="chip" id="gps">GPS standby</span><button class="lockbtn" id="privBtn" type="button" aria-label="Private"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></div>
   </header>
 
   <main id="main">
@@ -361,7 +393,7 @@ input[type=text]::placeholder{color:var(--dim)}
     <section class="view" id="v-train">
       <h2>Training</h2>
       <div id="train" style="display:flex;flex-direction:column;gap:14px"></div>
-      <p class="hint" style="text-align:center">Vector v<span id="ver">0.3</span></p>
+      <p class="hint" style="text-align:center">Vector v<span id="ver">0.4</span></p>
     </section>
   </main>
 
@@ -411,6 +443,8 @@ input[type=text]::placeholder{color:var(--dim)}
   </div>
 </div>
 
+<div id="priv" role="dialog" aria-label="Private"><div class="pvin" id="pvBody"></div></div>
+
 <div id="finale" role="dialog" aria-label="Session complete">
   <canvas id="fx"></canvas>
   <div class="fin">
@@ -437,7 +471,7 @@ input[type=text]::placeholder{color:var(--dim)}
 
 <script>
 (()=>{'use strict';
-const VERSION='0.3';
+const VERSION='0.4';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const mem={};
 const store={
@@ -1505,6 +1539,7 @@ function renderTrain(){
   const key='vector.done.'+dayStart(Date.now()),done=store.get(key,{}),tp=todayPick(),tr=tp.rid?ROUT.find(r=>r.id===tp.rid):null;
   $('#train').innerHTML=
     `<div class="panel mark"><span class="lab">Today</span><p><b>${tp.h}.</b> ${tp.p}</p>${tr?`<button class="btn" type="button" data-start="${tr.id}">Start ${tr.n}</button>`:''}</div>`+
+    `<div class="panel"><span class="lab">Food diary</span><p class="hint">Photos of your meals, a menu for today, and enough protein for your training. It opens your private Vector Fuel page in Claude.</p><a class="btn" href="${FUEL}${fuelHash()}" target="_blank" rel="noopener">Open food diary</a></div>`+
     `<h2 class="sub">Workouts</h2>`+ROUT.map(routCard).join('')+
     `<div class="panel"><span class="lab">Sound for runs and workouts</span><label class="toggle"><input type="checkbox" id="optVoice"${S.voice?' checked':''}> Voice cues</label><label class="toggle"><input type="checkbox" id="optBeeps"${S.beeps!==false?' checked':''}> Beeps</label><span class="hint">Your phone also vibrates when a timer ends.</span></div>`+
     `<h2 class="sub">Before and after</h2>`+
@@ -1529,9 +1564,290 @@ $('#train').onchange=e=>{
   save();if(t.checked){initAudio();if(t.id==='optBeeps')beep(880);else say('Voice cues on.')}
 };
 
+/* ---------- food diary link ---------- */
+const FUEL='https://claude.ai/artifact/7cLKWHQs7rsB6JJSz6FMip';
+function fuelHash(){
+  const t=dayStart(Date.now()),k=[],real=x=>!x.sample&&!x.sim&&dayStart(x.start)===t;
+  if(runs.some(real))k.push('run');
+  if(workouts.some(real))k.push('strength');
+  if(acts.some(real))k.push('sport');
+  return'#train-'+(k.length?k.join('-'):'rest');
+}
+
+/* ---------- private section ---------- */
+/* PIN-locked, and kept only in this phone's storage (vector.priv, vector.pin). Nothing here appears in the calendar,
+   the log, the debrief, the main backup, chat sync or any message outside this section. */
+let PV=Object.assign({v:1,e:[],goal:0,goalAt:0},store.get('vector.priv',{}));
+if(!Array.isArray(PV.e))PV.e=[];
+let PIN=store.get('vector.pin',null);
+const pv={open:false,mode:'lock',buf:'',first:'',tries:0,until:0,msg:'',note:'',sel:null,cal:null,edit:null,del:null,wipe:0,idle:null,chg:false,busy:false};
+const pvSave=()=>store.set('vector.priv',PV);
+const PK={s:'Solo',p:'Partner'};
+const TOD=[['m','Morning',9,0],['a','Afternoon',15,0],['e','Evening',20,0],['n','Late night',23,30]];
+const TODL=Object.fromEntries(TOD.map(x=>[x[0],x[1]]));
+const todOf=t=>{const h=new Date(t).getHours();return h>=5&&h<12?'m':h>=12&&h<17?'a':h>=17&&h<22?'e':'n'};
+const PWHY=[['mood','In the mood'],['bored','Bored'],['stress','Stressed'],['sleep','Can’t sleep'],['habit','Habit']];
+const PAFT_S=[['fine','Fine'],['tired','Tired'],['sore','Sore'],['bad','Felt bad']];
+const PAFT_P=[['fine','Fine'],['tired','Tired'],['sore','Sore']];
+const PWAY=[['none','Nothing'],['sleep','Sleep'],['work','Work or study'],['plans','Plans']];
+const PPROT=[['yes','Used'],['no','Not used']];
+const PL={why:Object.fromEntries(PWHY),after:Object.fromEntries(PAFT_S),way:Object.fromEntries(PWAY),prot:{yes:'Protection used',no:'No protection'}};
+const LOCK_SVG='<svg class="pvico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function pvClean(e){
+  const o={id:+e.id,t:+e.t,k:e.k==='p'?'p':'s'};
+  if(PL.why[e.why]&&o.k==='s')o.why=e.why;
+  if(PL.after[e.after])o.after=e.after;
+  if(PL.way[e.way]&&o.k==='s')o.way=e.way;
+  if(PL.prot[e.prot]&&o.k==='p')o.prot=e.prot;
+  return o;
+}
+function pvTags(e){
+  const t=[];
+  if(e.why)t.push(PL.why[e.why]);
+  if(e.after)t.push(PL.after[e.after]);
+  if(e.way&&e.way!=='none')t.push('got in the way of '+PL.way[e.way].toLowerCase());
+  if(e.prot)t.push(PL.prot[e.prot]);
+  return t.filter(Boolean).join(' · ');
+}
+const rnd=()=>{try{const a=new Uint8Array(12);crypto.getRandomValues(a);return[...a].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return Math.random().toString(36).slice(2)+Date.now().toString(36)}};
+async function pinHash(salt,pin,m){
+  const s=salt+':'+pin;
+  if(m!=='fnv'&&window.crypto&&crypto.subtle){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return{m:'sha',h:[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}}
+  let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+  return{m:'fnv',h:(h>>>0).toString(16)};
+}
+function pvOpen(){
+  pv.open=true;pv.mode=PIN?'lock':'set1';pv.chg=false;pv.buf='';pv.first='';pv.msg='';pv.note='';pv.edit=null;pv.del=null;pv.wipe=0;
+  const o=$('#priv');o.classList.add('on');o.scrollTop=0;pvRender();pvTouch();
+}
+function pvLock(){
+  pv.open=false;pv.mode='lock';pv.buf='';pv.first='';pv.msg='';pv.note='';pv.edit=null;pv.del=null;pv.wipe=0;pv.chg=false;
+  clearTimeout(pv.idle);$('#priv').classList.remove('on');$('#pvBody').innerHTML='';
+}
+function pvTouch(){clearTimeout(pv.idle);if(pv.open)pv.idle=setTimeout(()=>{if(pv.open)pvLock()},300000)}
+function pvRender(){
+  if(!pv.open){$('#pvBody').innerHTML='';return}
+  $('#pvBody').innerHTML=pv.mode==='main'?pvMain():pv.mode==='forgot'?pvForgot():pvPad();
+}
+function pvPad(){
+  const n=pv.buf.length,wait=Math.max(0,Math.ceil((pv.until-Date.now())/1000));
+  const T={set1:[pv.chg?'Choose a new PIN':'Choose a 4-digit PIN','It keeps this section locked. A PIN can’t be recovered, so pick one you will remember.'],set2:['Enter it again','To make sure it’s right.'],lock:['Enter your PIN','']}[pv.mode]||['',''];
+  return`<div class="pvlock">${LOCK_SVG}<span class="lab">Private</span><h3 class="pvt">${T[0]}</h3>${T[1]?`<p class="hint">${T[1]}</p>`:''}
+    <div class="dots" role="img" aria-label="${n} of 4 digits entered">${[0,1,2,3].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
+    <p class="pvmsg" role="alert">${wait?'Too many tries. Wait '+wait+' seconds.':esc(pv.msg)}</p>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button type="button" data-pk="${d}">${d}</button>`).join('')}<button type="button" class="pk2" data-pv="${pv.chg?'cancelchg':'close'}">${pv.chg?'Cancel':'Close'}</button><button type="button" data-pk="0">0</button><button type="button" class="pk2" data-pv="back" aria-label="Delete last digit">⌫</button></div>
+    ${pv.mode==='lock'?'<button class="lnk" type="button" data-pv="forgot">Forgot PIN?</button>':''}</div>`;
+}
+function pvForgot(){
+  return`<div class="pvlock">${LOCK_SVG}<h3 class="pvt">Forgot your PIN?</h3><p class="hint">A PIN can’t be recovered. The only way back in is to delete everything in this section and choose a new PIN. Your runs, workouts and activities are not touched.</p>
+    <div class="row" style="width:100%">${pv.wipe?`<button class="btn stop" type="button" data-pv="wipe2">Delete and start over</button><button class="btn" type="button" data-pv="unwipe">Keep it</button>`:`<button class="btn stop" type="button" data-pv="wipe1">Delete private data</button><button class="btn" type="button" data-pv="tolock">Back</button>`}</div></div>`;
+}
+async function pvKey(d){
+  if(!pv.open||!['set1','set2','lock'].includes(pv.mode)||pv.busy)return;
+  if(Date.now()<pv.until){pvRender();return}
+  if(pv.buf.length>=4)return;
+  pv.buf+=d;pv.msg='';pvRender();
+  if(pv.buf.length<4)return;
+  pv.busy=true;
+  try{
+    await new Promise(r=>setTimeout(r,140));
+    const b=pv.buf;pv.buf='';
+    if(pv.mode==='set1'){pv.first=b;pv.mode='set2'}
+    else if(pv.mode==='set2'){
+      if(b!==pv.first){pv.first='';pv.mode='set1';pv.msg='Those didn’t match. Choose your PIN again.';buzz(200)}
+      else{const s=rnd(),r=await pinHash(s,b);PIN={s,h:r.h,m:r.m};store.set('vector.pin',PIN);pv.first='';pv.note=pv.chg?'PIN changed.':'';pv.chg=false;pv.mode='main'}
+    }else{
+      const r=PIN?await pinHash(PIN.s,b,PIN.m):null;
+      if(r&&r.h===PIN.h&&r.m===PIN.m){pv.tries=0;pv.mode='main';pv.note=''}
+      else{pv.tries++;buzz(200);pv.msg='Wrong PIN.';if(pv.tries>=5){pv.tries=0;pv.until=Date.now()+30000;setTimeout(()=>{if(pv.open&&pv.mode==='lock'){pv.msg='';pvRender()}},30100)}}
+    }
+  }finally{pv.busy=false}
+  if(pv.open)pvRender();
+}
+function pvStats(){
+  const now=Date.now(),ws=weekStart(now),S=PV.e.filter(e=>e.k==='s'),P=PV.e.filter(e=>e.k==='p');
+  const cnt=(a,f,t)=>a.filter(e=>e.t>=f&&e.t<t).length;
+  const first=PV.e.length?PV.e[0].t:now,span=Math.round((ws-weekStart(first))/(7*DAY));
+  const fw=Math.max(0,Math.min(4,span)),pw=Math.max(0,Math.min(4,span-4));
+  const wk=[];for(let i=7;i>=0;i--){const w=ws-i*7*DAY;wk.push({w,v:cnt(S,w,w+7*DAY)})}
+  return{now,ws,S,P,wk,fw,week:cnt(S,ws,ws+7*DAY),avg:fw?cnt(S,ws-fw*7*DAY,ws)/fw:null,prev:pw?cnt(S,ws-(4+pw)*7*DAY,ws-4*7*DAY)/pw:null,
+    p30:cnt(P,now-30*DAY,now+1),s28:S.filter(e=>e.t>=now-28*DAY),all28:PV.e.filter(e=>e.t>=now-28*DAY),p90:P.filter(e=>e.t>=now-90*DAY)};
+}
+function pvInsights(st){
+  if(!PV.e.length)return[{t:'info',h:'Nothing logged yet',p:'Tap + Solo or + Partner to log one. The details are optional, and they are what make this page useful.'}];
+  const out=[];
+  if(st.avg!=null){
+    let p='Over the last '+st.fw+' week'+(st.fw>1?'s':'')+'.';
+    if(st.prev!=null){const d=st.avg-st.prev;p+=Math.abs(d)<.5?' About the same as the weeks before.':d>0?' Up from '+st.prev.toFixed(1)+' a week before that.':' Down from '+st.prev.toFixed(1)+' a week before that.'}
+    out.push({t:'info',h:'About '+st.avg.toFixed(1)+' solo a week',p:p+' There’s no healthy or unhealthy number. What counts is how it fits your life.'});
+  }
+  const way=st.s28.filter(e=>e.way&&e.way!=='none');
+  if(way.length>=2){
+    const c={};way.forEach(e=>{c[e.way]=(c[e.way]||0)+1});const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+    out.push({t:'warn',h:'Got in the way '+way.length+' times in 4 weeks',p:'Mostly '+PL.way[top].toLowerCase()+'. That matters more than the count. If it keeps happening, set a weekly limit below and plan something else for the moments it usually starts. If it feels out of your control, a doctor or counsellor can help.'});
+  }
+  const why=st.s28.filter(e=>e.why);
+  if(why.length>=5){
+    const c={};why.forEach(e=>{c[e.why]=(c[e.why]||0)+1});const[k,n]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+    const T={stress:['when you’re stressed','That’s common, and it can ease stress. If you’d like to cut down, plan another way to unwind for those moments, like a walk or a short run.'],
+      bored:['when you’re bored','If you’d like to cut down, those are the moments to have something else ready, like a walk, a call or getting out of the room for a bit.'],
+      sleep:['when you can’t sleep','That’s common, and it can help you fall asleep. If you’d like to cut down anyway, a regular bedtime and a wind-down routine help sleep on their own.']};
+    if(n/why.length>=.5&&T[k])out.push({t:'info',h:'Most often '+T[k][0],p:n+' of the last '+why.length+' with a reason. '+T[k][1]});
+  }
+  const sore=st.all28.filter(e=>e.after==='sore').length;
+  if(sore>=2)out.push({t:'warn',h:'Sore afterwards '+sore+' times in 4 weeks',p:'Mild chafing usually settles in a day or two. Go gentler, use lubricant and take a few days off. See a doctor if it keeps coming back, or if there is swelling, discharge, a rash or pain when you pee.'});
+  const bad=st.s28.filter(e=>e.after==='bad').length;
+  if(bad>=3)out.push({t:'info',h:'Felt bad afterwards '+bad+' times in 4 weeks',p:'Guilt afterwards is common and isn’t a sign of harm. If it weighs on you, a doctor or counsellor can help, and it’s a normal thing to bring up with them.'});
+  const un=st.p90.filter(e=>e.prot==='no').length;
+  if(un)out.push({t:'info',h:'No protection '+un+' time'+(un>1?'s':'')+' in 3 months',p:'Doctors advise STI testing after sex without a condom or with a new partner. Your doctor or a clinic can test you.'});
+  if(!out.some(i=>i.t==='warn'))out.push({t:'good',h:'Nothing you’ve logged points to a problem',p:'Keep adding the details and this page will flag anything that changes.'});
+  return out;
+}
+function pvCal(){
+  const now=new Date(),today=dayStart(now.getTime());
+  if(!pv.cal)pv.cal=new Date(now.getFullYear(),now.getMonth(),1);
+  const y=pv.cal.getFullYear(),mo=pv.cal.getMonth(),n=new Date(y,mo+1,0).getDate(),off=(pv.cal.getDay()+6)%7,isCur=y===now.getFullYear()&&mo===now.getMonth(),by={};
+  PV.e.forEach(e=>{const t=dayStart(e.t);(by[t]=by[t]||{s:0,p:0})[e.k]++});
+  let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
+  for(let d=1;d<=n;d++){
+    const t=new Date(y,mo,d).getTime(),o=by[t],c=o?o.s+o.p:0;
+    cells+=`<button type="button" class="cd${o?' on':''}${t===today?' today':''}${t===pv.sel?' sel':''}" data-pv="day" data-t="${t}"${t>today?' disabled':''} aria-pressed="${t===pv.sel}" aria-label="${fDate(t)}: ${c?c+' logged':'nothing logged'}"><span class="dn">${d}</span><span class="mk">${o?gly('r').repeat(Math.min(o.s,2))+gly('a').repeat(Math.min(o.p,2)):''}</span></button>`;
+  }
+  return`<div class="calh"><button type="button" data-pv="cal" data-d="-1" aria-label="Previous month">‹</button><span class="calt">${pv.cal.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</span><button type="button" data-pv="cal" data-d="1" aria-label="Next month"${isCur?' disabled':''}>›</button></div>
+    <div class="calg">${['M','T','W','T','F','S','S'].map(x=>`<span class="wd">${x}</span>`).join('')}${cells}</div>
+    <div class="lg"><span>${gly('r')}Solo</span><span>${gly('a')}Partner</span></div>`;
+}
+function pvDay(){
+  const t0=pv.sel,today=dayStart(Date.now()),L=PV.e.filter(e=>dayStart(e.t)===t0);
+  return`<h2 class="sub">${fDate(t0)}${t0===today?' · Today':''}</h2>`+
+    (L.length?L.map(e=>`<button type="button" class="pvrow" data-pv="edit" data-id="${e.id}"><span>${gly(e.k==='s'?'r':'a')}</span><span><b>${PK[e.k]}</b> <span class="hint">${TODL[todOf(e.t)]}${pvTags(e)?' · '+pvTags(e):''}</span></span><span class="more">Edit</span></button>`).join(''):`<p class="hint">Nothing logged on this day.</p>`)+
+    (t0===today?'':`<div class="row"><button class="btn small" type="button" data-pv="add" data-k="s">Add solo</button><button class="btn small" type="button" data-pv="add" data-k="p">Add partner</button></div>`);
+}
+function pvSheet(e){
+  const chips=(f,L,cur)=>`<div class="chips" style="margin-top:6px">${L.map(o=>`<button type="button" data-pv="set" data-f="${f}" data-v="${o[0]}" aria-pressed="${cur===o[0]}">${o[1]}</button>`).join('')}</div>`;
+  return`<div class="panel mark" id="pvSheet"><div class="th2"><span class="lab">${PK[e.k]} · ${fDate(e.t)}</span><span class="pvnote">Saved. Details are optional.</span></div>
+    <div><span class="lab">Time of day</span>${chips('tod',TOD,todOf(e.t))}</div>`+
+    (e.k==='s'?`<div><span class="lab">Why</span>${chips('why',PWHY,e.why)}</div><div><span class="lab">Afterwards</span>${chips('after',PAFT_S,e.after)}</div><div><span class="lab">Got in the way of</span>${chips('way',PWAY,e.way)}</div>`
+      :`<div><span class="lab">Protection</span>${chips('prot',PPROT,e.prot)}</div><div><span class="lab">Afterwards</span>${chips('after',PAFT_P,e.after)}</div>`)+
+    `<div class="row">${pv.del===e.id?`<button class="btn small stop" type="button" data-pv="del2">Delete for good</button><button class="btn small" type="button" data-pv="del0">Keep</button>`:`<button class="btn small go" type="button" data-pv="done">Done</button><button class="btn small" type="button" data-pv="del1">Delete</button>`}</div></div>`;
+}
+function pvGoal(st){
+  const g=PV.goal;
+  let h=`<div class="panel"><span class="lab">Weekly limit for solo, optional</span>
+    <div class="stepper"><span>Limit</span><button type="button" data-pv="goal" data-d="-1" aria-label="Lower the limit">−</button><output>${g?g+' / week':'Off'}</output><button type="button" data-pv="goal" data-d="1" aria-label="Raise the limit">+</button></div>`;
+  if(g){
+    const over=st.week>g;let ok=0,tot=0;
+    for(let i=1;i<=8;i++){const w=st.ws-i*7*DAY;if(w<weekStart(PV.goalAt||st.now))break;tot++;if(st.S.filter(e=>e.t>=w&&e.t<w+7*DAY).length<=g)ok++}
+    h+=`<div class="bar"><i style="width:${Math.min(100,st.week/g*100).toFixed(0)}%${over?';background:var(--amber)':''}"></i></div><p class="hint">${st.week} of ${g} this week.${over?' Over the limit, and that’s okay: it’s a target, not a rule.':''}${tot?' '+ok+' of the last '+tot+' week'+(tot>1?'s':'')+' within the limit.':''}</p>`;
+  }else h+=`<p class="hint">Cutting down isn’t medically needed unless it gets in the way, makes you sore or feels out of your control. If you’d like a limit anyway, set one and this page tracks it.</p>`;
+  return h+'</div>';
+}
+function pvFacts(){
+  return`<div class="panel"><h2 style="color:var(--text)">What the research says</h2><ul class="plain">
+    <li>There’s no healthy or normal number. Doctors look at how it fits your life, not at the count.</li>
+    <li>It can ease stress and tension and may help you sleep. It doesn’t cause erection problems, infertility, vision loss or mental illness.</li>
+    <li>Going too rough can chafe the skin or leave it tender, which usually heals in a day or two. Very frequent or rough handling can also dull sensation for a while.</li>
+    <li>Signs it’s too much: missing work, cancelling plans, forgetting responsibilities, or it straining a relationship.</li>
+    <li>The WHO counts it as a disorder only when urges feel out of control for 6 months or more and cause real distress or problems with work, study or relationships. Guilt that comes only from beliefs doesn’t count.</li>
+    <li>A large Harvard study linked ejaculating 21 or more times a month with about a 20% lower prostate cancer risk than 4 to 7 times. It shows a link, not proof.</li>
+    <li>With a partner, condoms protect against STIs. Get tested after sex without a condom or with a new partner, and have an HIV test at least once.</li>
+  </ul><p class="hint">Sources: <a href="https://my.clevelandclinic.org/health/articles/24332-masturbation" target="_blank" rel="noopener">Cleveland Clinic</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12268503" target="_blank" rel="noopener">WHO ICD-11 criteria</a> · <a href="https://www.europeanurology.com/article/S0302-2838(16)00377-8/abstract" target="_blank" rel="noopener">European Urology, 2016</a> · <a href="https://www.cdc.gov/sti/about/which-std-tests-should-i-get.html" target="_blank" rel="noopener">CDC</a></p></div>`;
+}
+function pvSettings(){
+  return`<div class="panel"><span class="lab">Private settings</span>
+    <div class="row"><button class="btn small" type="button" data-pv="chpin">Change PIN</button><button class="btn small" type="button" data-pv="bk">Copy private backup</button></div>
+    <textarea id="pvBk" placeholder="Paste a private backup here, then tap Restore" aria-label="Private backup text"></textarea>
+    <button class="btn small" type="button" data-pv="restore">Restore</button>
+    <p class="hint">These entries stay only on this phone. They’re left out of the normal backup, the calendar and chat logging. The PIN stops someone who picks up your phone. It isn’t encryption.</p>
+    ${pv.wipe?`<div class="row"><button class="btn small stop" type="button" data-pv="wipe2">Delete everything here</button><button class="btn small" type="button" data-pv="unwipe">Keep</button></div>`:`<button class="btn small stop" type="button" data-pv="wipe1">Delete all private data</button>`}
+  </div>`;
+}
+function pvMain(){
+  if(pv.sel==null)pv.sel=dayStart(Date.now());
+  const st=pvStats(),ins=pvInsights(st);
+  let h=`<div class="pvh"><div><span class="lab">Private</span><div class="pvt">Only on this phone</div></div><button class="btn small" type="button" data-pv="lock">Lock</button></div>`;
+  if(pv.note)h+=`<p class="pvnote" role="status">${esc(pv.note)}</p>`;
+  h+=`<div class="row"><button class="btn pvq" type="button" data-pv="add" data-k="s">+ Solo</button><button class="btn pvq" type="button" data-pv="add" data-k="p">+ Partner</button></div>`;
+  if(pv.edit!=null){const e=PV.e.find(x=>x.id===pv.edit);if(e)h+=pvSheet(e);else pv.edit=null}
+  h+=`<div class="panel mark">${pvCal()}</div>`+pvDay();
+  h+=`<div class="stats"><div class="stat"><span class="lab">Solo, this wk</span><b>${st.week}</b></div><div class="stat"><span class="lab">Solo avg</span><b>${st.avg==null?'–':st.avg.toFixed(1)}</b></div><div class="stat"><span class="lab">Partner, 30 d</span><b>${st.p30}</b></div></div>`;
+  h+=weekChart('Solo per week',st.wk,'times',0)+pvGoal(st);
+  h+=`<div class="panel"><span class="lab">What your log says</span>${ins.map(i=>`<div class="ins" data-t="${i.t}"><div><b>${esc(i.h)}</b><span>${esc(i.p)}</span></div></div>`).join('')}</div>`;
+  return h+pvFacts()+pvSettings();
+}
+$('#privBtn').onclick=pvOpen;
+$('#priv').addEventListener('click',ev=>{
+  pvTouch();
+  const b=ev.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.pk!=null){pvKey(b.dataset.pk);return}
+  const a=b.dataset.pv;if(!a)return;
+  const now=Date.now();
+  if(a==='close'||a==='lock'){pvLock();return}
+  if(a==='back'){pv.buf=pv.buf.slice(0,-1);pvRender();return}
+  if(a==='forgot'){pv.mode='forgot';pv.wipe=0}
+  else if(a==='tolock'){pv.mode='lock';pv.wipe=0}
+  else if(a==='cancelchg'){pv.chg=false;pv.mode='main';pv.buf='';pv.first='';pv.msg=''}
+  else if(a==='wipe1')pv.wipe=1;
+  else if(a==='unwipe')pv.wipe=0;
+  else if(a==='wipe2'){PV={v:1,e:[],goal:0,goalAt:0};PIN=null;store.del('vector.priv');store.del('vector.pin');pvLock();return}
+  else if(a==='add'){
+    const k=b.dataset.k==='p'?'p':'s',today=dayStart(now),day=pv.sel==null?today:pv.sel,t=day===today?now:day+20*3600e3,id=uid(PV.e,t);
+    PV.e.push({id,t,k});PV.e.sort((x,y)=>x.t-y.t);pvSave();pv.sel=dayStart(t);pv.edit=id;pv.del=null;pv.note='';pvRender();
+    const s=$('#pvSheet');if(s)s.scrollIntoView({block:'nearest'});return;
+  }
+  else if(a==='edit'){pv.edit=+b.dataset.id;pv.del=null;pvRender();const s=$('#pvSheet');if(s)s.scrollIntoView({block:'nearest'});return}
+  else if(a==='set'){
+    const e=PV.e.find(x=>x.id===pv.edit),f=b.dataset.f,v=b.dataset.v;
+    if(e){
+      if(f==='tod'){const o=TOD.find(x=>x[0]===v);if(o){const d=new Date(dayStart(e.t));d.setHours(o[2],o[3],0,0);e.t=d.getTime();PV.e.sort((x,y)=>x.t-y.t)}}
+      else if(['why','after','way','prot'].includes(f)){if(e[f]===v)delete e[f];else e[f]=v}
+      pvSave();
+    }
+  }
+  else if(a==='done'){pv.edit=null;pv.del=null}
+  else if(a==='del1')pv.del=pv.edit;
+  else if(a==='del0')pv.del=null;
+  else if(a==='del2'){PV.e=PV.e.filter(x=>x.id!==pv.edit);pvSave();pv.edit=null;pv.del=null}
+  else if(a==='day'){pv.sel=+b.dataset.t;pv.edit=null;pv.del=null}
+  else if(a==='cal'){const n=new Date(),m=new Date(pv.cal.getFullYear(),pv.cal.getMonth()+(+b.dataset.d),1);if(m<=new Date(n.getFullYear(),n.getMonth(),1))pv.cal=m}
+  else if(a==='goal'){
+    const d=+b.dataset.d;let g=PV.goal||0;
+    if(!g&&d>0){const st=pvStats();g=Math.max(1,Math.round(st.avg||4));PV.goalAt=now}else g=Math.max(0,Math.min(21,g+d));
+    if(!g)PV.goalAt=0;PV.goal=g;pvSave();
+  }
+  else if(a==='chpin'){pv.chg=true;pv.mode='set1';pv.buf='';pv.first='';pv.msg=''}
+  else if(a==='bk'){
+    const txt=JSON.stringify({app:'vector-private',v:1,e:PV.e,goal:PV.goal,goalAt:PV.goalAt});
+    const done=ok=>{pv.note=ok?'Private backup copied. Keep it somewhere only you can open.':'Copy was blocked. The backup is in the box below: select it and copy it.';pvRender();if(!ok){const x=$('#pvBk');if(x)x.value=txt}};
+    try{navigator.clipboard.writeText(txt).then(()=>done(true),()=>done(false))}catch(e){done(false)}
+    return;
+  }
+  else if(a==='restore'){
+    const x=$('#pvBk');
+    try{
+      const o=JSON.parse(x&&x.value||'');if(!o||o.app!=='vector-private'||!Array.isArray(o.e))throw 0;
+      const ids=new Set(PV.e.map(e=>e.id));let n=0;
+      o.e.forEach(e=>{if(e&&isFinite(e.id)&&isFinite(e.t)&&(e.k==='s'||e.k==='p')&&!ids.has(+e.id)){PV.e.push(pvClean(e));n++}});
+      PV.e.sort((p,q)=>p.t-q.t);
+      if(!PV.goal&&+o.goal>0){PV.goal=Math.max(0,Math.min(21,Math.round(+o.goal)));PV.goalAt=+o.goalAt||now}
+      pvSave();pv.note=n+' entr'+(n===1?'y':'ies')+' restored.';
+    }catch(e){pv.note='That text isn’t a private backup. Paste the full text from Copy private backup.'}
+  }
+  pvRender();
+});
+['pointerover','focusin','click'].forEach(n=>$('#priv').addEventListener(n,tipOn));
+document.addEventListener('keydown',e=>{
+  if(!pv.open||!['set1','set2','lock'].includes(pv.mode))return;
+  if(/^[0-9]$/.test(e.key)){e.preventDefault();pvKey(e.key)}
+  else if(e.key==='Backspace'){e.preventDefault();pv.buf=pv.buf.slice(0,-1);pvRender()}
+  else if(e.key==='Escape')pvLock();
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pv.open)pvLock()});
+
 /* ---------- routing and boot ---------- */
 const VIEWS=['run','log','debrief','train'];
 function route(){
+  if(pv.open)pvLock();
   let v=location.hash.slice(1);if(!VIEWS.includes(v))v='run';
   VIEWS.forEach(n=>$('#v-'+n).classList.toggle('on',n===v));
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
@@ -1558,7 +1874,7 @@ if(wa&&Array.isArray(wa.ex)&&wa.ex.length){
     if(rec.nsets&&!workouts.some(w=>w.id===rec.id)){workouts.push(rec);workouts.sort((a,b)=>a.start-b.start);save();setTimeout(()=>toast('An unfinished workout was saved to your log.'),600)}
   }
 }
-if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': the Log tab now has a calendar for every kind of exercise.'),900)}
+if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': your food diary opens from the Train tab.'),900)}
 syncInbox();
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 })();

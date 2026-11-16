@@ -8,9 +8,7 @@ Everything the app records lives in the phone's browser storage. This repository
 
 ## Logging what the owner tells you
 
-**Check this first.** Entries logged by chat are stored in `inbox.json`, which is public. Do not add any entry until the owner has agreed to that. They were asked when v0.3 shipped (2026-11-12).
-
-Owner's answer: not given yet. Ask before the first entry, then record the answer on this line.
+Entries logged by chat are stored in `inbox.json`, which is public. The owner agreed to that on 2026-11-16.
 
 The owner logs exercise by telling Claude in chat: "I played badminton for an hour", "ran 3 km in 20 minutes on the treadmill", "did bench 3 x 8 at 30 kg". They do not want to fill in forms, so do not send them to the app to type it in. To get an entry into the app:
 
@@ -77,9 +75,17 @@ Strength workout (`k: "w"`):
 - An entry they delete inside the app never comes back, even if it is still in this file.
 - This file is not the whole log. Runs and workouts recorded in the app never appear here, so do not treat it as their training history.
 
+## Private section
+
+The lock icon in the header opens a PIN-locked private section. Its entries are kept only on the phone (`vector.priv`, `vector.pin`). Never log anything to it by chat, never write anything about its contents into this repository, and don't bring it up unless the owner does. Keep it out of the calendar, the log, the debrief, the main backup, toasts and finish animations.
+
+## Food diary
+
+The food diary is a separate private page in the owner's Claude account, Vector Fuel (https://claude.ai/artifact/7cLKWHQs7rsB6JJSz6FMip). Its code and data are not in this repository. The Train tab links to it and adds `#train-run`, `#train-strength`, `#train-sport` or a combination for today's training. Before writing to its database, read the page with the artifact tools for the data format.
+
 ## Changing the app
 
-- All code is in `index.html`. Storage keys are `vector.runs`, `vector.workouts`, `vector.acts`, `vector.settings` and `vector.sync`. Never rename them or change the shape of saved records in a way old data cannot survive: the log on the phone would be lost.
+- All code is in `index.html`. Storage keys are `vector.runs`, `vector.workouts`, `vector.acts`, `vector.settings`, `vector.sync`, `vector.priv`, `vector.pin` and `vector.ver`. Never rename them or change the shape of saved records in a way old data cannot survive: the log on the phone would be lost.
 - For a new version: bump `VERSION` and the `#ver` text in `index.html`, bump the cache name in `sw.js`, and add a line to Versions in `README.md`.
 - Test in a phone-sized headless browser before pushing: a full run in the simulated demo, one workout, the Log calendar, and a chat sync against a local copy of `inbox.json`.
 - Push to `main`, wait about a minute, then confirm the live page serves the new `VERSION`.
