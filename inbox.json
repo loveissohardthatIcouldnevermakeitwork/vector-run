@@ -11,11 +11,86 @@
       "feel": "hard",
       "note": "Some push-ups on knees",
       "ex": [
-        { "id": "pushup", "sets": [[0, 9], [0, 10], [0, 10]] },
-        { "n": "Dead bug", "g": "core", "sets": [[0, 10], [0, 10], [0, 8]] },
-        { "id": "plank", "sets": [[0, 30], [0, 30], [0, 30]] }
+        {
+          "id": "pushup",
+          "sets": [
+            [
+              0,
+              9
+            ],
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              10
+            ]
+          ]
+        },
+        {
+          "n": "Dead bug",
+          "g": "core",
+          "sets": [
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "plank",
+          "sets": [
+            [
+              0,
+              30
+            ],
+            [
+              0,
+              30
+            ],
+            [
+              0,
+              30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-20261208-02",
+      "k": "w",
+      "date": "2026-12-08",
+      "name": "Gym",
+      "min": null,
+      "note": "Functional trainer, heavy stack 70 kg (1:2 ratio)",
+      "ex": [
+        {
+          "n": "Cable pulldown",
+          "g": "pull",
+          "sets": [
+            [
+              35,
+              8
+            ],
+            [
+              35,
+              8
+            ]
+          ]
+        }
       ]
     }
   ],
-  "removed": ["c-20261112-01"]
+  "removed": [
+    "c-20261112-01"
+  ]
 }
