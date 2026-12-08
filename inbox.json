@@ -17,6 +17,7 @@
       "date": "2026-12-08",
       "name": "Abs + push-ups",
       "min": null,
+      "feel": "hard",
       "note": "Some push-ups on knees",
       "ex": [
         { "id": "pushup", "sets": [[0, 9], [0, 10], [0, 10]] },
