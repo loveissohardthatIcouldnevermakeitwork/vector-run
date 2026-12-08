@@ -231,8 +231,9 @@ h2.sub{margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2);font:600 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .chips button[aria-pressed=true]{color:var(--ice);border-color:var(--ice);box-shadow:inset 0 -2px 0 var(--ice)}
-input[type=text]{width:100%;height:46px;background:var(--void);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:0 12px;font:500 16px var(--f-body)}
-input[type=text]::placeholder{color:var(--dim)}
+input[type=text],input[type=password]{width:100%;height:46px;background:var(--void);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:0 12px;font:500 16px var(--f-body)}
+input[type=text]::placeholder,input[type=password]::placeholder{color:var(--dim)}
+.hint.bad{color:var(--amber)}
 .tag.n{color:var(--dim);border-color:var(--line)}
 /* v0.4: private section and food diary link */
 header{align-items:center}
@@ -387,8 +388,9 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
         <p class="hint">Tell Claude what you did, for example: I played badminton for an hour. It shows up here about a minute later, the next time the app is open with internet.</p>
         <button class="btn small" id="syncNow" type="button">Check for new entries</button>
         <p class="hint" id="syncInfo"></p>
-        <p class="hint">Entries added by chat are kept in the app's GitHub repository, which anyone can view. Everything you record in the app itself stays on this phone.</p>
+        <p class="hint">Entries added by chat are kept in the app's GitHub repository, which anyone can view. Everything you record in the app itself stays on this phone, unless you link Vector to Claude below.</p>
       </div>
+      <div class="panel" id="linkBox"></div>
       <div class="panel">
         <span class="lab">Backup</span>
         <p class="hint">Your runs, workouts, activities and sleep are stored on this phone. Copy a backup now and then, and before changing phones.</p>
@@ -411,7 +413,7 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
     <section class="view" id="v-train">
       <h2>Training</h2>
       <div id="train" style="display:flex;flex-direction:column;gap:14px"></div>
-      <p class="hint" style="text-align:center">Vector v<span id="ver">0.5</span></p>
+      <p class="hint" style="text-align:center">Vector v<span id="ver">0.6</span></p>
     </section>
 
     <!-- SLEEP -->
@@ -495,7 +497,7 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
 
 <script>
 (()=>{'use strict';
-const VERSION='0.5';
+const VERSION='0.6';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const mem={};
 const store={
@@ -507,7 +509,9 @@ const DEF={goal:3,effort:'steady',mode:'free',distKm:3,timeMin:20,ivRun:2,ivWalk
 let S=Object.assign({},DEF,store.get('vector.settings',{}));
 let runs=store.get('vector.runs',[]),workouts=store.get('vector.workouts',[]),acts=store.get('vector.acts',[]),sleep=store.get('vector.sleep',[]);
 sleep=Array.isArray(sleep)?sleep.filter(x=>x&&typeof x.d==='string'&&isFinite(x.bed)&&isFinite(x.wake)&&x.wake>x.bed):[];
-const save=()=>{store.set('vector.runs',runs);store.set('vector.workouts',workouts);store.set('vector.acts',acts);store.set('vector.sleep',sleep);store.set('vector.settings',S)};
+/* Link to Claude (optional): the owner's GitHub key and the sync state. Kept apart from settings so it is never in a backup. */
+let LK=Object.assign({repo:'',key:'',path:'vector-log.json',sha:'',hash:'',at:0,err:''},store.get('vector.link',{})),lkT=null,lkBusy=false;
+const save=()=>{store.set('vector.runs',runs);store.set('vector.workouts',workouts);store.set('vector.acts',acts);store.set('vector.sleep',sleep);store.set('vector.settings',S);linkSoon()};
 
 /* ---------- helpers ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -1116,6 +1120,99 @@ async function syncInbox(manual){
 }
 $('#syncNow').onclick=()=>syncInbox(true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-syncTry>60000)syncInbox()});
+
+/* ---------- link to Claude ---------- */
+/* Optional. With a key the owner makes on GitHub and pastes here once, Vector keeps a summary of the log in their own
+   private repository (LK.repo, file LK.path), so Claude can read their training without being told.
+   The summary never holds route points, the private section, sleep, or sample and simulated entries.
+   The key stays in this phone's storage (vector.link) and is never part of a backup. */
+const LKAPI='https://api.github.com/repos/';
+const lkDefault=()=>/\.github\.io$/i.test(location.hostname)?location.hostname.split('.')[0]+'/vector-data':'';
+const lkDate=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const lkReal=x=>x&&!x.sample&&!x.sim;
+const lkZone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return''}};
+/* Clock times are real only for runs and workouts recorded live in the app; every other entry gets its date alone */
+function lkBase(x,timed){const o={id:x.sid||String(x.id),date:lkDate(x.start)};if(timed&&!x.manual&&!x.sid){const d=new Date(x.start);o.time=pad(d.getHours())+':'+pad(d.getMinutes())}return o}
+function lkTail(o,x){if(x.feel)o.feel=x.feel;if(x.note)o.note=x.note;if(x.sid)o.chat=true;return o}
+function linkData(){
+  return{app:'vector',v:1,version:VERSION,tz:lkZone(),
+    runs:runs.filter(lkReal).map(r=>{const o=lkBase(r,true);o.km=+(r.dist/1000).toFixed(2);o.sec=r.dur||null;o.pace=r.dur&&r.dist?Math.round(r.dur/r.dist*1000):null;
+      if(r.splits&&r.splits.length)o.splits=r.splits.map(Math.round);if(r.target)o.target=Math.round(r.target);if(r.effort)o.effort=r.effort;if(r.mode&&r.mode!=='free')o.mode=r.mode;if(r.manual)o.gps=false;return lkTail(o,r)}),
+    workouts:workouts.filter(lkReal).map(w=>{const o=lkBase(w,true);o.name=w.name;o.sec=w.dur||null;if(w.rid&&w.rid!=='manual')o.routine=w.rid;
+      o.ex=(w.ex||[]).map(e=>{const z={n:e.n,type:e.type,sets:e.sets};if(e.id&&!/^x-/.test(e.id))z.id=e.id;if(e.side)z.side=1;if(e.x2)z.each=1;return z});return lkTail(o,w)}),
+    other:acts.filter(lkReal).map(a=>{const o=lkBase(a,false);o.type=a.type;o.name=a.name;o.min=a.min||null;return lkTail(o,a)})};
+}
+const lkHash=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
+const lkB64=s=>{const b=new TextEncoder().encode(s);let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(t)};
+const LKMSG={offline:'No internet right now. Vector sends it when you are back online.',net:'Could not reach GitHub. Vector tries again in a minute.',
+  '401':'GitHub did not accept the key. It may have expired: make a new key and link again.',
+  '403':'The key cannot write to this repository. Give it Contents: Read and write.',
+  '404':'Repository not found. Check the name, and that the key was made for this repository.',
+  '409':'The repository is empty. Add a README file to it on GitHub, then tap Send now.'};
+function linkSoon(ms){if(!LK.key||!LK.repo)return;clearTimeout(lkT);lkT=setTimeout(()=>linkPush(false),ms==null?4000:ms)}
+async function linkPush(force){
+  if(!LK.key||!LK.repo)return;
+  if(lkBusy){clearTimeout(lkT);lkT=setTimeout(()=>linkPush(force),3000);return}
+  const data=linkData(),h=lkHash(JSON.stringify(data)),was=LK.err;
+  if(!force&&h===LK.hash&&!LK.err)return;
+  if(navigator.onLine===false){LK.err='offline';lkSave();return}
+  lkBusy=true;linkInfo();
+  const url=LKAPI+LK.repo.split('/').map(encodeURIComponent).join('/')+'/contents/'+encodeURIComponent(LK.path),
+    hd={Authorization:'Bearer '+LK.key,Accept:'application/vnd.github+json'},
+    content=lkB64(JSON.stringify(Object.assign({updated:new Date().toISOString()},data),null,1)),
+    getSha=async()=>{const g=await fetch(url,{headers:hd,cache:'no-store'});if(g.status===404)return'';if(!g.ok)throw g.status;return(await g.json()).sha||''},
+    put=sha=>fetch(url,{method:'PUT',cache:'no-store',headers:Object.assign({'Content-Type':'application/json'},hd),body:JSON.stringify(Object.assign({message:'Vector sync',content},sha?{sha}:{}))});
+  try{
+    let sha=LK.sha||await getSha(),p=await put(sha);
+    /* someone else changed the file, or it was removed: read its sha again and retry once */
+    if(p.status===409||p.status===422||(p.status===404&&sha)){sha=await getSha();p=await put(sha)}
+    if(!p.ok)throw p.status;
+    const j=await p.json().catch(()=>null);
+    LK.sha=j&&j.content&&j.content.sha||'';LK.hash=h;LK.at=Date.now();LK.err='';
+  }catch(e){
+    LK.err=typeof e==='number'?String(e):'net';
+    if(LK.err==='net'||+LK.err>=500){clearTimeout(lkT);lkT=setTimeout(()=>linkPush(false),60000)}
+    else if(LK.err!==was&&LK.at)toast('The link to Claude stopped working. See Link to Claude in the Log tab.');
+  }
+  lkBusy=false;lkSave();
+}
+function lkSave(){store.set('vector.link',LK);linkInfo()}
+function linkInfo(){
+  const e=$('#lkInfo');if(!e)return;
+  e.textContent=lkBusy?'Sending…':LK.err?(LKMSG[LK.err]||'GitHub answered with error '+LK.err+'. Vector tries again later.'):!LK.key?'':LK.at?'Last sent '+fDate(LK.at)+', '+new Date(LK.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'Linked. Waiting to send.';
+  e.classList.toggle('bad',!!LK.err&&!lkBusy);
+}
+function renderLink(){
+  const on=!!LK.key,what='distance, time, pace and splits, never your route. Your private section and sleep stay on this phone.';
+  $('#linkBox').innerHTML='<span class="lab">Link to Claude</span>'+(on?
+    `<p class="hint">On. After every run, workout or activity, Vector saves a summary to your private repository <b>${esc(LK.repo)}</b> for Claude to read: ${what}</p>
+     <p class="hint" id="lkInfo" aria-live="polite"></p>
+     <div class="row"><button class="btn small" id="lkNow" type="button">Send now</button><button class="btn small" id="lkOff" type="button">Unlink</button></div>`:
+    `<p class="hint">Let Claude see your training by itself. After every run, workout or activity, Vector saves a summary to a private GitHub repository that Claude reads: ${what}</p>
+     <input type="text" id="lkRepo" value="${esc(LK.repo||lkDefault())}" placeholder="owner/repository" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Private repository, written as owner/name">
+     <input type="password" id="lkKey" placeholder="Paste the key from GitHub" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="GitHub key">
+     <button class="btn small" id="lkGo" type="button">Link</button>
+     <p class="hint" id="lkInfo" aria-live="polite"></p>`);
+  linkInfo();
+}
+$('#linkBox').onclick=async e=>{
+  const b=e.target.closest('button');if(!b||lkBusy)return;
+  if(b.id==='lkGo'){
+    const repo=$('#lkRepo').value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i,'').replace(/\.git$/i,'').replace(/\/+$/,''),key=$('#lkKey').value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast('Write the repository as owner/name, for example you/vector-data.');return}
+    if(key.length<20||/\s/.test(key)){toast('Paste the whole key from GitHub. It starts with github_pat_.');return}
+    Object.assign(LK,{repo,key,sha:'',hash:'',at:0,err:''});store.set('vector.link',LK);renderLink();
+    await linkPush(true);
+    /* a key that does not work is not kept: show why and ask for it again */
+    if(['401','403','404'].includes(LK.err)){LK.key='';lkSave();renderLink();return}
+    if(!LK.err)toast('Linked. Claude can now read your training.');
+  }
+  else if(b.id==='lkNow'){await linkPush(true);if(!LK.err)toast('Summary sent. Claude can read it now.')}
+  else if(b.id==='lkOff'){clearTimeout(lkT);Object.assign(LK,{key:'',sha:'',hash:'',at:0,err:''});store.set('vector.link',LK);renderLink();toast('Unlinked. The key was removed from this phone.')}
+};
+renderLink();
+addEventListener('online',()=>linkSoon(1500));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')linkSoon(2000)});
 
 /* ---------- debrief ---------- */
 function insights(){
@@ -2112,8 +2209,8 @@ if(wa&&Array.isArray(wa.ex)&&wa.ex.length){
     if(rec.nsets&&!workouts.some(w=>w.id===rec.id)){workouts.push(rec);workouts.sort((a,b)=>a.start-b.start);save();setTimeout(()=>toast('An unfinished workout was saved to your log.'),600)}
   }
 }
-if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': log your sleep in the new Sleep tab.'),900)}
-syncInbox();
+if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': link Vector to Claude in the Log tab, so Claude can see your runs.'),900)}
+syncInbox();linkSoon(3000);
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 })();
 </script>

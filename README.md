@@ -20,14 +20,25 @@ New versions arrive on their own: open the app with internet on and it loads the
 - **Sleep:** log when you fell asleep and woke up. The Sleep tab shows your 7-night average, usual times, the last 14 nights, how steady your schedule is, and what the research says about how much sleep adults need.
 - **Food diary:** the Train tab opens Vector Fuel, a private page in Claude for meal photos and a daily menu.
 - **Private:** a PIN-locked section behind the lock icon at the top. Its entries never leave the phone and are not in the normal backup.
+- **Link to Claude (optional):** the app keeps a summary of your training in your own private GitHub repository, so Claude can see your runs and workouts without being told. See below.
 - **Finish animation** after every run and workout.
 
-Everything recorded in the app is stored on the phone only. Use **Log → Copy backup** now and then.
+Everything recorded in the app is stored on the phone. If Link to Claude is on, a summary is also kept in your private repository. Use **Log → Copy backup** now and then.
 
 ## Log by chat
 Tell Claude what you did, for example "I played badminton for an hour" or "ran 3 km in 20 minutes on the treadmill". Claude adds the entry to `inbox.json` in this repository. The app reads that file when it opens and copies new entries into the log on the phone, about a minute after Claude confirms.
 
 `inbox.json` is part of this public repository, so anyone who opens it can read the entries added this way. Each one holds the activity, the date, the duration and the effort, and nothing else.
+
+## Link to Claude
+Log by chat sends entries from Claude to the app. Link to Claude does the opposite: after every run, workout or activity, the app saves `vector-log.json` to a private repository of yours, and Claude reads it there.
+
+One-time setup:
+1. On GitHub, create a **private** repository named `vector-data`, with a README file.
+2. Make a fine-grained personal access token for **only that repository**, with **Contents: Read and write** and nothing else.
+3. In Vector, open **Log → Link to Claude**, check the repository name, paste the key, and tap **Link**.
+
+The summary holds distance, time, pace and splits for runs, the sets of each workout, and your other activities. It never holds your route, your sleep or anything from the private section. The key stays on the phone, is not part of the backup, and **Unlink** removes it.
 
 ## Workouts
 | Workout | Type | What it is |
@@ -43,6 +54,7 @@ Tell Claude what you did, for example "I played badminton for an hour" or "ran 3
 Weights start light (the empty 20 kg bar for squat and bench). After a session where every set reaches its target reps, the app raises the weight for next time. Otherwise it keeps the same weight.
 
 ## Versions
+- **v0.6** (Dec 2026): Link to Claude: an optional summary of your training in your own private GitHub repository, so Claude can read your runs and workouts by itself.
 - **v0.5** (Nov 2026): Sleep tab with a sleep log, 14-night chart, sleep analysis and research notes. The Train tab shows last night's sleep.
 - **v0.4** (Nov 2026): link to the food diary, a PIN-locked private section whose entries stay on the phone, and chat logging switched on.
 - **v0.3** (Nov 2026): activity calendar, other sports and activities, runs without GPS, log by chat, and rest advice that counts every kind of exercise.

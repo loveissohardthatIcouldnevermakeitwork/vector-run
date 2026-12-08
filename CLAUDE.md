@@ -73,7 +73,26 @@ Strength workout (`k: "w"`):
 - To correct an entry, edit its object in place and push. The app replaces its copy, including any change they made to it on the phone.
 - To delete an entry, take it out of `items` and add its id to `removed`.
 - An entry they delete inside the app never comes back, even if it is still in this file.
-- This file is not the whole log. Runs and workouts recorded in the app never appear here, so do not treat it as their training history.
+- This file is not the whole log. Runs and workouts recorded in the app never appear here, so do not treat it as their training history. For that, read the linked repository (next section).
+
+## Reading their training: Link to Claude
+
+Since v0.6 the owner can link Vector to a private repository of their own (Log tab → Link to Claude; by default `<owner>/vector-data`). After every change to the log, the app writes `vector-log.json` there through the GitHub contents API, with a fine-grained key they pasted on the phone (Contents: read and write, that repository only).
+
+To see their training, attach that repository with read access, clone it, and read `vector-log.json`. It mirrors the log on the phone, minus sample and simulated entries, so unlike `inbox.json` it is their training history. `updated` says when the phone last sent it; anything recorded offline arrives the next time the app is open with internet.
+
+- The key lives only in `vector.link` on the phone. It is never in this repository or in a backup, and Claude never asks for it. If they paste it into a chat, tell them to delete that key on GitHub and make a new one.
+- Never commit to the private repository. The app overwrites the file and keeps its own sha; a commit only makes its next write retry.
+- Never copy its contents into this public repository, `inbox.json` included.
+- It holds no route points, no sleep and nothing from the private section. Keep it that way.
+- Every page served from this account's `github.io` address shares Vector's browser storage, the key included. Do not publish another GitHub Pages site on this account without telling the owner that.
+
+Format (`v: 1`): `{app, v, version, tz, updated, runs, workouts, other}`. Dates are the phone's local date. `time` (local `HH:MM`) is there only for runs and workouts recorded live in the app.
+
+- `runs`: `{id, date, time?, km, sec, pace, splits?, target?, effort?, mode?, gps?, feel?, note?, chat?}`. `pace`, `target` and each split are seconds per km. `gps: false` marks a run logged without GPS. `effort` is the effort they picked before the run (`easy`, `steady`, `push`); `feel` is how it felt after.
+- `workouts`: `{id, date, time?, name, sec, routine?, ex: [{n, type, sets, id?, side?, each?}], feel?, note?, chat?}`. `type` is `w` (sets are `[kg, reps]`), `bw` (`[0, reps]`) or `t` (`[0, seconds]`). `side: 1` means per side, `each: 1` means kg per dumbbell.
+- `other`: `{id, date, type, name, min, feel?, note?, chat?}`.
+- `chat: true` marks entries that came through `inbox.json`; their `id` is the inbox id.
 
 ## Private section
 
@@ -89,7 +108,7 @@ The food diary is a separate private page in the owner's Claude account, Vector 
 
 ## Changing the app
 
-- All code is in `index.html`. Storage keys are `vector.runs`, `vector.workouts`, `vector.acts`, `vector.sleep`, `vector.settings`, `vector.sync`, `vector.priv`, `vector.pin` and `vector.ver`. Never rename them or change the shape of saved records in a way old data cannot survive: the log on the phone would be lost.
+- All code is in `index.html`. Storage keys are `vector.runs`, `vector.workouts`, `vector.acts`, `vector.sleep`, `vector.settings`, `vector.sync`, `vector.link`, `vector.priv`, `vector.pin` and `vector.ver`. Never rename them or change the shape of saved records in a way old data cannot survive: the log on the phone would be lost.
 - For a new version: bump `VERSION` and the `#ver` text in `index.html`, bump the cache name in `sw.js`, and add a line to Versions in `README.md`.
-- Test in a phone-sized headless browser before pushing: a full run in the simulated demo, one workout, the Log calendar, and a chat sync against a local copy of `inbox.json`.
+- Test in a phone-sized headless browser before pushing: a full run in the simulated demo, one workout, the Log calendar, and a chat sync against a local copy of `inbox.json`. If the change touches the log or Link to Claude, also link to a mocked GitHub contents API (route `https://api.github.com/**`) and check what is sent.
 - Push to `main`, wait about a minute, then confirm the live page serves the new `VERSION`.
