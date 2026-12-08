@@ -40,6 +40,8 @@ One-time setup:
 
 The summary holds distance, time, pace and splits for runs, the sets of each workout, and your other activities. It never holds your route, your sleep or anything from the private section. The key stays on the phone, is not part of the backup, and **Unlink** removes it.
 
+With the link on, Claude can also log your sleep by chat. It goes into `inbox.json` in your private repository, never into the public one here. A bedtime alone fills in "Fell asleep" in the Sleep tab, so you only add when you woke up.
+
 ## Workouts
 | Workout | Type | What it is |
 | --- | --- | --- |
@@ -54,6 +56,7 @@ The summary holds distance, time, pace and splits for runs, the sets of each wor
 Weights start light (the empty 20 kg bar for squat and bench). After a session where every set reaches its target reps, the app raises the weight for next time. Otherwise it keeps the same weight.
 
 ## Versions
+- **v0.7** (Dec 2026): Sleep by chat: Claude can log your sleep through Link to Claude, kept in your own private repository.
 - **v0.6** (Dec 2026): Link to Claude: an optional summary of your training in your own private GitHub repository, so Claude can read your runs and workouts by itself.
 - **v0.5** (Nov 2026): Sleep tab with a sleep log, 14-night chart, sleep analysis and research notes. The Train tab shows last night's sleep.
 - **v0.4** (Nov 2026): link to the food diary, a PIN-locked private section whose entries stay on the phone, and chat logging switched on.

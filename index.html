@@ -413,7 +413,7 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
     <section class="view" id="v-train">
       <h2>Training</h2>
       <div id="train" style="display:flex;flex-direction:column;gap:14px"></div>
-      <p class="hint" style="text-align:center">Vector v<span id="ver">0.6</span></p>
+      <p class="hint" style="text-align:center">Vector v<span id="ver">0.7</span></p>
     </section>
 
     <!-- SLEEP -->
@@ -497,7 +497,7 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
 
 <script>
 (()=>{'use strict';
-const VERSION='0.6';
+const VERSION='0.7';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const mem={};
 const store={
@@ -1093,25 +1093,37 @@ function fromInbox(it){
   const p=ACTS.find(a=>a[0]===it.type);
   return['a',{start,type:p?p[0]:'custom',name:clean(it.name,24)||(p?p[1]:'Activity'),min:min?Math.round(min):null,feel,note}];
 }
+/* One inbox file into the log. priv = the private inbox in the owner's linked repository (Link to Claude):
+   the only place a night of sleep may come from, since inbox.json here is public. */
+function mergeBox(box,priv,acc){
+  (Array.isArray(box.removed)?box.removed:[]).forEach(id=>{
+    const f=findSid(id);if(f){arrOf(f.k).splice(f.i,1);acc.changed++}
+    const si=sleep.findIndex(x=>x.sid===id);if(si>=0){sleep.splice(si,1);acc.changed++}
+    if(SY.pend&&SY.pend.sid===id){SY.pend=null;acc.changed++}
+    delete SY.seen[id];
+  });
+  box.items.forEach(it=>{try{
+    if(!it||typeof it.id!=='string'||SY.gone.includes(it.id))return;
+    const sig=JSON.stringify(it);
+    if(it.k==='s'){if(priv)slMerge(it,sig,acc);return}
+    const f=findSid(it.id);
+    if(f&&(!SY.seen[it.id]||SY.seen[it.id]===sig)){SY.seen[it.id]=sig;return}
+    const made=fromInbox(it),rec=made[1];
+    if(f){arrOf(f.k).splice(f.i,1);acc.changed++}else acc.added++;
+    const arr=arrOf(made[0]);rec.id=uid(arr,rec.start);rec.sid=it.id;arr.push(rec);arr.sort(byStart);
+    SY.seen[it.id]=sig;acc.days.push(dayStart(rec.start));
+  }catch(e){}});
+}
 async function syncInbox(manual){
   if(syncBusy)return;syncBusy=true;syncTry=Date.now();
-  let added=0,changed=0,ok=false;const days=[];
+  let ok=false;const acc={added:0,changed:0,days:[]};
   try{
     const res=await fetch('inbox.json?t='+Date.now(),{cache:'no-store'});if(!res.ok)throw 0;
     const box=await res.json();if(!box||!Array.isArray(box.items))throw 0;
-    ok=true;
-    (Array.isArray(box.removed)?box.removed:[]).forEach(id=>{const f=findSid(id);if(f){arrOf(f.k).splice(f.i,1);changed++}delete SY.seen[id]});
-    box.items.forEach(it=>{try{
-      if(!it||typeof it.id!=='string'||SY.gone.includes(it.id))return;
-      const sig=JSON.stringify(it),f=findSid(it.id);
-      if(f&&(!SY.seen[it.id]||SY.seen[it.id]===sig)){SY.seen[it.id]=sig;return}
-      const made=fromInbox(it),rec=made[1];
-      if(f){arrOf(f.k).splice(f.i,1);changed++}else added++;
-      const arr=arrOf(made[0]);rec.id=uid(arr,rec.start);rec.sid=it.id;arr.push(rec);arr.sort(byStart);
-      SY.seen[it.id]=sig;days.push(dayStart(rec.start));
-    }catch(e){}});
-    SY.at=Date.now();
+    ok=true;mergeBox(box,false,acc);SY.at=Date.now();
   }catch(e){}
+  try{const pb=await linkInbox();if(pb&&Array.isArray(pb.items))mergeBox(pb,true,acc)}catch(e){}
+  const{added,changed,days}=acc;
   syncBusy=false;store.set('vector.sync',SY);
   if(added||changed){save();calPop=days;openId=delId=null}
   if(added||changed||manual)refresh();else syncInfo();
@@ -1149,6 +1161,16 @@ const LKMSG={offline:'No internet right now. Vector sends it when you are back o
   '403':'The key cannot write to this repository. Give it Contents: Read and write.',
   '404':'Repository not found. Check the name, and that the key was made for this repository.',
   '409':'The repository is empty. Add a README file to it on GitHub, then tap Send now.'};
+/* The private inbox: inbox.json in the linked repository, read with the same key. Claude writes sleep there. */
+async function linkInbox(){
+  if(!LK.key||!LK.repo||navigator.onLine===false)return null;
+  const g=await fetch(LKAPI+LK.repo.split('/').map(encodeURIComponent).join('/')+'/contents/inbox.json',{cache:'no-store',headers:{Authorization:'Bearer '+LK.key,Accept:'application/vnd.github+json'}});
+  if(g.status===404)return null;
+  if(!g.ok)throw g.status;
+  const j=await g.json(),b=atob(String(j.content||'').replace(/\s/g,'')),u=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(u));
+}
 function linkSoon(ms){if(!LK.key||!LK.repo)return;clearTimeout(lkT);lkT=setTimeout(()=>linkPush(false),ms==null?4000:ms)}
 async function linkPush(force){
   if(!LK.key||!LK.repo)return;
@@ -1414,10 +1436,32 @@ function slOpen(d){
   const ex=sleep.find(x=>x.d===d);
   if(ex)slF={d,orig:d,bed:slHM(ex.bed),wake:slHM(ex.wake),q:ex.q||null};
   else{
-    const u=slUsual(),last=sleep.slice().sort((a,b)=>b.wake-a.wake)[0];
-    slF={d,orig:null,bed:u?u.bed:last?slHM(last.bed):'23:30',wake:u?u.wake:last?slHM(last.wake):'07:30',q:null};
+    const u=slUsual(),last=sleep.slice().sort((a,b)=>b.wake-a.wake)[0],p=SY.pend&&SY.pend.d===d?SY.pend:null;
+    slF={d,orig:null,bed:p?p.bed:u?u.bed:last?slHM(last.bed):'23:30',wake:u?u.wake:last?slHM(last.wake):'07:30',q:p&&p.q||null,chat:!!p};
   }
   slDel=false;slMsg='';
+}
+/* A night told to Claude, from the private inbox: {id, k:'s', date (the morning you woke up), bed:'HH:MM', wake?:'HH:MM', q?}.
+   Without a wake-up time it waits in SY.pend and fills in the Sleep form. A night the owner logged on the phone always wins. */
+function slMerge(it,sig,acc){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(it.date||'')||slToMin(it.bed)==null)return;
+  const d=it.date,q=SLQL[it.q]?it.q:null,mine=sleep.findIndex(x=>x.sid===it.id);
+  const formFor=()=>slF&&!slF.orig&&slF.d===d;
+  if(sleep.some(x=>x.d===d&&x.sid!==it.id)){SY.seen[it.id]=sig;if(SY.pend&&SY.pend.sid===it.id){SY.pend=null;acc.changed++}return}
+  if(it.wake==null||it.wake===''){
+    if(mine>=0)return;
+    const p={sid:it.id,d,bed:it.bed,q};
+    if(JSON.stringify(SY.pend)!==JSON.stringify(p)){SY.pend=p;acc.changed++;if(formFor()){slF.bed=p.bed;slF.chat=true;if(q)slF.q=q}}
+    return;
+  }
+  if(mine>=0&&SY.seen[it.id]===sig)return;
+  const n=slBuild(d,it.bed,it.wake);if(!n||n.min<60||n.min>960)return;
+  const rec={id:mine>=0?sleep[mine].id:uid(sleep,n.wake),d,bed:n.bed,wake:n.wake,sid:it.id};if(q)rec.q=q;
+  if(mine>=0){sleep.splice(mine,1);acc.changed++}else acc.added++;
+  sleep.push(rec);sleep.sort((a,b)=>a.wake-b.wake);
+  if(SY.pend&&SY.pend.sid===it.id)SY.pend=null;
+  if(formFor())slF=null;
+  SY.seen[it.id]=sig;
 }
 const slPrevText=n=>n&&n.min>=60&&n.min<=960?fDur(n.min)+' of sleep':'Check the times.';
 function slSave(){
@@ -1427,7 +1471,8 @@ function slSave(){
   if(n.wake>Date.now()+15*60e3){slMsg='That wake-up time hasn’t happened yet. Check the date and the time.';renderSleep();return}
   const old=sleep.find(x=>x.d===(F.orig||F.d));
   sleep=sleep.filter(x=>x.d!==F.d&&x.d!==F.orig);
-  const rec={id:old?old.id:uid(sleep,n.wake),d:F.d,bed:n.bed,wake:n.wake};if(SLQL[F.q])rec.q=F.q;
+  const rec={id:old?old.id:uid(sleep,n.wake),d:F.d,bed:n.bed,wake:n.wake};if(SLQL[F.q])rec.q=F.q;if(old&&old.sid)rec.sid=old.sid;
+  if(SY.pend&&SY.pend.d===F.d){SY.pend=null;store.set('vector.sync',SY)}
   sleep.push(rec);sleep.sort((a,b)=>a.wake-b.wake);save();
   slF=null;slMsg='';renderSleep();$('#main').scrollTop=0;
   toast(fDur(n.min)+' of sleep saved.'+(n.min<420?' That’s under 7 hours.':''));
@@ -1487,6 +1532,7 @@ function slFormHtml(){
   const title=F.orig?'Edit · '+fDate(slKeyT(F.d)):F.d===today?'Last night':'Log a night';
   return`<div class="panel mark" id="slForm"><div class="th2"><span class="lab">${esc(title)}</span>${canCancel?`<button class="lnk" type="button" data-sl="cancel">Cancel</button>`:''}</div>
     <div class="row"><div><label class="lab" for="slBed">Fell asleep</label><input type="time" id="slBed" value="${esc(F.bed)}"></div><div><label class="lab" for="slWake">Woke up</label><input type="time" id="slWake" value="${esc(F.wake)}"></div></div>
+    ${F.chat?'<p class="hint">Fell asleep time from your chat with Claude. Add when you woke up.</p>':''}
     <p class="slprev" id="slPrev" aria-live="polite">${slPrevText(n)}</p>
     <div><span class="lab">How do you feel?</span><div class="chips" style="margin-top:6px">${SLQ.map(o=>`<button type="button" data-sl="q" data-v="${o[0]}" aria-pressed="${F.q===o[0]}">${o[1]}</button>`).join('')}</div></div>
     <div><label class="lab" for="slDay">Woke up on</label><input type="date" id="slDay" value="${esc(F.d)}" max="${today}"></div>
@@ -1544,6 +1590,7 @@ function renderSleep(){
 function sleepLine(){
   const n=sleep.find(x=>x.d===slKey(Date.now())&&!x.sample);
   if(n){const m=slMinOf(n);return`<p class="hint">Last night: ${fDur(m)} of sleep.${m<360?' After a short night, keep today’s training easy.':''}</p>`}
+  if(SY.pend&&SY.pend.d===slKey(Date.now()))return`<a class="lnk" href="#sleep" style="padding-left:0;align-self:flex-start">Fell asleep ${esc(SY.pend.bed)}. Add when you woke up</a>`;
   const hr=new Date().getHours();
   return hr>=5&&hr<15?`<a class="lnk" href="#sleep" style="padding-left:0;align-self:flex-start">Log last night’s sleep</a>`:'';
 }
@@ -1569,7 +1616,7 @@ $('#slBody').addEventListener('click',e=>{
   else if(a==='other'){const t=slKey(Date.now());let k=slShift(t,-1);for(let i=1;i<=14;i++){const c=slShift(t,-i);if(!sleep.some(x=>x.d===c)){k=c;break}}slOpen(k)}
   else if(a==='del1')slDel=true;
   else if(a==='del0')slDel=false;
-  else if(a==='del2'&&slF&&slF.orig){const d=slF.orig;sleep=sleep.filter(x=>x.d!==d);save();slF=null;slDel=false;toast('Night deleted.')}
+  else if(a==='del2'&&slF&&slF.orig){const d=slF.orig,g=sleep.find(x=>x.d===d);if(g&&g.sid&&!SY.gone.includes(g.sid)){SY.gone.push(g.sid);store.set('vector.sync',SY)}sleep=sleep.filter(x=>x.d!==d);save();slF=null;slDel=false;toast('Night deleted.')}
   else if(a==='target'){S.sleepTarget=Math.max(7,Math.min(9,slT()+(+b.dataset.d)));save()}
   else if(a==='sample'){loadSampleSleep();toast('Sample nights loaded. They are tagged SAMPLE.')}
   else if(a==='clearsample'){sleep=sleep.filter(x=>!x.sample);save()}
@@ -2209,7 +2256,7 @@ if(wa&&Array.isArray(wa.ex)&&wa.ex.length){
     if(rec.nsets&&!workouts.some(w=>w.id===rec.id)){workouts.push(rec);workouts.sort((a,b)=>a.start-b.start);save();setTimeout(()=>toast('An unfinished workout was saved to your log.'),600)}
   }
 }
-if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': link Vector to Claude in the Log tab, so Claude can see your runs.'),900)}
+if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': Claude can now log your sleep, privately, through Link to Claude.'),900)}
 syncInbox();linkSoon(3000);
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 })();

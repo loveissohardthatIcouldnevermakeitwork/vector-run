@@ -82,7 +82,7 @@ Since v0.6 the owner can link Vector to a private repository of their own (Log t
 To see their training, attach that repository with read access, clone it, and read `vector-log.json`. It mirrors the log on the phone, minus sample and simulated entries, so unlike `inbox.json` it is their training history. `updated` says when the phone last sent it; anything recorded offline arrives the next time the app is open with internet.
 
 - The key lives only in `vector.link` on the phone. It is never in this repository or in a backup, and Claude never asks for it. If they paste it into a chat, tell them to delete that key on GitHub and make a new one.
-- Never commit to the private repository. The app overwrites the file and keeps its own sha; a commit only makes its next write retry.
+- In the private repository, Claude writes only `inbox.json`, the private inbox (see Sleep). Never commit `vector-log.json`: the app overwrites it and keeps its own sha.
 - Never copy its contents into this public repository, `inbox.json` included.
 - It holds no route points, no sleep and nothing from the private section. Keep it that way.
 - Every page served from this account's `github.io` address shares Vector's browser storage, the key included. Do not publish another GitHub Pages site on this account without telling the owner that.
@@ -100,7 +100,20 @@ The lock icon in the header opens a PIN-locked private section. Its entries are 
 
 ## Sleep
 
-The Sleep tab keeps one record per night in `vector.sleep`, only on the phone: `{id, d, bed, wake, q}`, where `d` is the date they woke up, `bed` and `wake` are timestamps in ms, and `q` is `rested`, `ok` or `tired`. Sleep is not part of `inbox.json`, so it cannot be logged by chat. If the owner tells you their sleep, say it goes in the Sleep tab. Adding sleep to chat logging would put their sleep times in the public file, so do it only if they ask for it and agree to that.
+The Sleep tab keeps one record per night in `vector.sleep`, only on the phone: `{id, d, bed, wake, q, sid?}`, where `d` is the date they woke up, `bed` and `wake` are timestamps in ms, `q` is `rested`, `ok` or `tired`, and `sid` marks a night that came from chat.
+
+Since v0.7 Claude logs sleep by chat through the private inbox only: `inbox.json` in the linked private repository (Link to Claude). The app reads it with the owner's key whenever it checks this repository's `inbox.json`. Never put sleep in the public `inbox.json`; the app ignores it there. If the owner hasn't linked Vector, tell them sleep goes in the Sleep tab.
+
+The private inbox has the same shape as `inbox.json` (`{"v": 1, "items": [], "removed": []}`) and takes the same run, workout and activity items for anything they want kept private. Ids come from the same `c-YYYYMMDD-NN` sequence as the public file and are never reused across the two. A night:
+
+```json
+{ "id": "c-20261209-01", "k": "s", "date": "2026-12-09", "bed": "01:05", "wake": "08:40", "q": "ok" }
+```
+
+- `date` is the morning they woke up. A `bed` later than `wake` means the evening before.
+- `wake` and `q` are optional. A bedtime alone waits on the phone and fills in "Fell asleep" in the Sleep form; add `wake` when they tell you, and the night is recorded.
+- A night they logged on the phone for the same morning wins, and the chat one is skipped. Corrections and `removed` work as in `inbox.json`.
+- Validate, commit and push it to the private repository's default branch. The app picks it up the next time it checks for entries.
 
 ## Food diary
 
