@@ -17,7 +17,8 @@ New versions arrive on their own: open the app with internet on and it loads the
 - **Log:** a month calendar of every active day, plus a list of every run, workout and other activity. Any activity can be added to any day in a few taps: badminton, cycling, a run without GPS, or one you name yourself.
 - **Log by chat:** tell Claude what you did and it lands in the app. See below.
 - **Debrief:** for running, the weekly goal, distance per week, pace trend and next-run suggestion. For strength, the weekly goal, sets per week, balance between muscle areas and progress on every exercise. Both take your other activities into account when they suggest rest.
-- **Sleep:** log when you fell asleep and woke up. The Sleep tab shows your 7-night average, usual times, the last 14 nights, how steady your schedule is, and what the research says about how much sleep adults need.
+- **Body:** a daily body score from 0 to 100. Each morning you rate energy, muscles, mood, stress and appetite from 1 to 5, and the app adds last night's sleep and, if you like, a one-minute reaction test. The score comes with advice for that day's training and work, a 14-day chart, your own normal, and what pulls the score down.
+- **Sleep** (in the Body tab): log when you fell asleep and woke up. It shows your 7-night average, usual times, the last 14 nights, how steady your schedule is, and what the research says about how much sleep adults need.
 - **Food diary:** the Train tab opens Vector Fuel, a private page in Claude for meal photos and a daily menu.
 - **Private:** a PIN-locked section behind the lock icon at the top. Its entries never leave the phone and are not in the normal backup.
 - **Link to Claude (optional):** the app keeps a summary of your training in your own private GitHub repository, so Claude can see your runs and workouts without being told. See below.
@@ -40,7 +41,10 @@ One-time setup:
 
 The summary holds distance, time, pace and splits for runs, the sets of each workout, and your other activities. It never holds your route, your sleep or anything from the private section. The key stays on the phone, is not part of the backup, and **Unlink** removes it.
 
-With the link on, Claude can also log your sleep by chat. It goes into `inbox.json` in your private repository, never into the public one here. A bedtime alone fills in "Fell asleep" in the Sleep tab, so you only add when you woke up.
+With the link on, Claude can also log your sleep and your morning body check by chat. They go into `inbox.json` in your private repository, never into the public one here. A bedtime alone fills in "Fell asleep" in the sleep form, so you only add when you woke up. A body check you make on the phone always wins over one from chat for the same day.
+
+## Body score
+The morning check takes five ratings from 1 to 5, where 5 is always the best: energy, muscles (5 is not sore), mood, stress (5 is relaxed) and appetite. Last night's sleep comes from the sleep log. The score weighs sleep 30%, energy 20%, muscles 15%, mood 15%, stress 10% and appetite 10%, and leaves out anything missing. The optional reaction test, a one-minute version of the psychomotor vigilance test, joins the score once there are 3 earlier tests, and is only ever compared with your own results. 80 and up: go hard. 60 to 79: a normal day. 40 to 59: take it easier. Under 40: rest. Body checks stay on the phone and are never part of the summary for Claude.
 
 ## Workouts
 | Workout | Type | What it is |
@@ -56,6 +60,7 @@ With the link on, Claude can also log your sleep by chat. It goes into `inbox.js
 Weights start light (the empty 20 kg bar for squat and bench). After a session where every set reaches its target reps, the app raises the weight for next time. Otherwise it keeps the same weight.
 
 ## Versions
+- **v0.8** (Dec 2026): Body tab with a daily body score from 0 to 100: a morning check of five ratings, last night's sleep and an optional one-minute reaction test, with advice for training and work, a 14-day chart, your normal and insights. Claude can log the morning check by chat, privately. The Sleep tab is now part of Body, and the Train tab shows today's score.
 - **v0.7** (Dec 2026): Sleep by chat: Claude can log your sleep through Link to Claude, kept in your own private repository.
 - **v0.6** (Dec 2026): Link to Claude: an optional summary of your training in your own private GitHub repository, so Claude can read your runs and workouts by itself.
 - **v0.5** (Nov 2026): Sleep tab with a sleep log, 14-night chart, sleep analysis and research notes. The Train tab shows last night's sleep.

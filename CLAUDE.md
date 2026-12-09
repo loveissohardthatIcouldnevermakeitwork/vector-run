@@ -82,9 +82,9 @@ Since v0.6 the owner can link Vector to a private repository of their own (Log t
 To see their training, attach that repository with read access, clone it, and read `vector-log.json`. It mirrors the log on the phone, minus sample and simulated entries, so unlike `inbox.json` it is their training history. `updated` says when the phone last sent it; anything recorded offline arrives the next time the app is open with internet.
 
 - The key lives only in `vector.link` on the phone. It is never in this repository or in a backup, and Claude never asks for it. If they paste it into a chat, tell them to delete that key on GitHub and make a new one.
-- In the private repository, Claude writes only `inbox.json`, the private inbox (see Sleep). Never commit `vector-log.json`: the app overwrites it and keeps its own sha.
+- In the private repository, Claude writes only `inbox.json`, the private inbox (see Sleep and Body check). Never commit `vector-log.json`: the app overwrites it and keeps its own sha.
 - Never copy its contents into this public repository, `inbox.json` included.
-- It holds no route points, no sleep and nothing from the private section. Keep it that way.
+- It holds no route points, no sleep, no body checks and nothing from the private section. Keep it that way.
 - Every page served from this account's `github.io` address shares Vector's browser storage, the key included. Do not publish another GitHub Pages site on this account without telling the owner that.
 
 Format (`v: 1`): `{app, v, version, tz, updated, runs, workouts, other}`. Dates are the phone's local date. `time` (local `HH:MM`) is there only for runs and workouts recorded live in the app.
@@ -100,9 +100,9 @@ The lock icon in the header opens a PIN-locked private section. Its entries are 
 
 ## Sleep
 
-The Sleep tab keeps one record per night in `vector.sleep`, only on the phone: `{id, d, bed, wake, q, sid?}`, where `d` is the date they woke up, `bed` and `wake` are timestamps in ms, `q` is `rested`, `ok` or `tired`, and `sid` marks a night that came from chat.
+Since v0.8 sleep is the lower part of the Body tab. It keeps one record per night in `vector.sleep`, only on the phone: `{id, d, bed, wake, q, sid?}`, where `d` is the date they woke up, `bed` and `wake` are timestamps in ms, `q` is `rested`, `ok` or `tired`, and `sid` marks a night that came from chat.
 
-Since v0.7 Claude logs sleep by chat through the private inbox only: `inbox.json` in the linked private repository (Link to Claude). The app reads it with the owner's key whenever it checks this repository's `inbox.json`. Never put sleep in the public `inbox.json`; the app ignores it there. If the owner hasn't linked Vector, tell them sleep goes in the Sleep tab.
+Since v0.7 Claude logs sleep by chat through the private inbox only: `inbox.json` in the linked private repository (Link to Claude). The app reads it with the owner's key whenever it checks this repository's `inbox.json`. Never put sleep in the public `inbox.json`; the app ignores it there. If the owner hasn't linked Vector, tell them sleep goes in the Body tab.
 
 The private inbox has the same shape as `inbox.json` (`{"v": 1, "items": [], "removed": []}`) and takes the same run, workout and activity items for anything they want kept private. Ids come from the same `c-YYYYMMDD-NN` sequence as the public file and are never reused across the two. A night:
 
@@ -115,13 +115,38 @@ The private inbox has the same shape as `inbox.json` (`{"v": 1, "items": [], "re
 - A night they logged on the phone for the same morning wins, and the chat one is skipped. Corrections and `removed` work as in `inbox.json`.
 - Validate, commit and push it to the private repository's default branch. The app picks it up the next time it checks for entries.
 
+## Body check
+
+Since v0.8 the Body tab gives a daily body score from 0 to 100. It comes from a morning check of five ratings, last night's sleep from the sleep log and an optional one-minute reaction test, and is worked out on the phone each time it is shown. Checks are kept in `vector.body`, only on the phone: `{id, d, at, energy, muscles, mood, stress, appetite, rt?, cid?}`, where each rating is 1 to 5, `rt` is `{med, slow, early, n}` from the reaction test, and `cid` marks a check that came from chat.
+
+Every rating is 1 to 5 and 5 is always the best:
+
+| Field | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| `energy` | Drained | Low | Okay | Good | Full of energy |
+| `muscles` | Very sore | Sore | A bit sore | Barely sore | Not sore |
+| `mood` | Very low | Low | Okay | Good | Great |
+| `stress` | Very stressed | Stressed | Some stress | Calm | Relaxed |
+| `appetite` | None | Poor | Okay | Good | Great |
+
+When the owner tells you their morning check, log it through the private inbox only, never the public `inbox.json` (the app ignores it there). Use the numbers they give. If they describe it in words, use the matching label from the table and tell them the numbers you logged, so they can correct them. Leave out a rating they didn't give; the app needs 3 of the 5 for a score, and they can add the rest on the phone. Sleep is not part of the check: log it as a night (`k: "s"`). A check:
+
+```json
+{ "id": "c-20261210-01", "k": "b", "date": "2026-12-10", "energy": 3, "muscles": 2, "mood": 4, "stress": 3, "appetite": 3 }
+```
+
+- `date` is the day of the check, their local date.
+- A check they made on the phone for the same day wins and the chat one is skipped. Of two chat checks for the same day, the one with the later id wins, so correct the existing item instead of adding a second. Corrections and `removed` work as in `inbox.json`.
+- The reaction test can only be done on the phone.
+- Like sleep, body checks never go into `vector-log.json`, so Claude cannot read the scores. If the owner asks about theirs, ask them to read it from the Body tab.
+
 ## Food diary
 
 The food diary is a separate private page in the owner's Claude account, Vector Fuel (https://claude.ai/artifact/7cLKWHQs7rsB6JJSz6FMip). Its code and data are not in this repository. The Train tab links to it and adds `#train-run`, `#train-strength`, `#train-sport` or a combination for today's training. Before writing to its database, read the page with the artifact tools for the data format.
 
 ## Changing the app
 
-- All code is in `index.html`. Storage keys are `vector.runs`, `vector.workouts`, `vector.acts`, `vector.sleep`, `vector.settings`, `vector.sync`, `vector.link`, `vector.priv`, `vector.pin` and `vector.ver`. Never rename them or change the shape of saved records in a way old data cannot survive: the log on the phone would be lost.
+- All code is in `index.html`. Storage keys are `vector.runs`, `vector.workouts`, `vector.acts`, `vector.sleep`, `vector.body`, `vector.settings`, `vector.sync`, `vector.link`, `vector.priv`, `vector.pin` and `vector.ver`. Never rename them or change the shape of saved records in a way old data cannot survive: the log on the phone would be lost.
 - For a new version: bump `VERSION` and the `#ver` text in `index.html`, bump the cache name in `sw.js`, and add a line to Versions in `README.md`.
 - Test in a phone-sized headless browser before pushing: a full run in the simulated demo, one workout, the Log calendar, and a chat sync against a local copy of `inbox.json`. If the change touches the log or Link to Claude, also link to a mocked GitHub contents API (route `https://api.github.com/**`) and check what is sent.
 - Push to `main`, wait about a minute, then confirm the live page serves the new `VERSION`.

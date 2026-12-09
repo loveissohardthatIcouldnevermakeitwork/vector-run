@@ -287,6 +287,34 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
 .lg i{width:10px;height:10px;border-radius:2px;display:inline-block}
 .hit.on .bar{stroke:#dce8ff;stroke-width:1.5}
 .err{color:var(--amber);font-size:13.5px}
+/* v0.8: body score */
+.bdcol{display:flex;flex-direction:column;gap:14px}
+.bdcol:empty{display:none}
+.bq{display:flex;flex-direction:column;gap:6px}
+.bq+.bq{padding-top:10px;border-top:1px solid var(--line)}
+.bqv{font:600 12px var(--f-display);color:var(--ice);letter-spacing:.06em;font-variant-numeric:tabular-nums;text-align:right}
+.bqv.no{color:var(--dim)}
+.bqe{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--dim)}
+.gauge{position:relative;width:min(250px,70vw);margin:2px auto 0;--tone:var(--ice)}
+.gauge svg{width:100%;display:block}
+.gauge .gv{position:absolute;left:0;right:0;bottom:2%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.gauge .gv b{font:700 54px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--tone);text-shadow:0 0 22px color-mix(in srgb,var(--tone) 40%,transparent)}
+.gauge .gv span{font:600 12px var(--f-display);letter-spacing:.18em;text-transform:uppercase;color:var(--tone)}
+.bdparts{display:flex;flex-direction:column;gap:9px;padding-top:10px;border-top:1px solid var(--line)}
+.bdr{display:grid;grid-template-columns:76px 1fr 30px;gap:4px 10px;align-items:center;font-size:13.5px}
+.bdr .trk{height:8px;background:var(--panel-2);border-radius:2px;overflow:hidden}
+.bdr .trk i{display:block;height:100%;border-radius:2px}
+.bdr b{text-align:right;font:600 13px var(--f-display);font-variant-numeric:tabular-nums}
+.bdr small{grid-column:2/-1;color:var(--dim);font-size:12px;margin-top:-3px}
+.hit.on .bdbar{stroke:#dce8ff;stroke-width:1.5}
+#rx{position:fixed;inset:0;z-index:17;display:none;background:var(--void);background-image:linear-gradient(rgba(127,233,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(127,233,255,.035) 1px,transparent 1px);background-size:32px 32px}
+#rx.on{display:block}
+.rxin{max-width:520px;height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));overflow-y:auto}
+.rxpad{flex:1;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border:1px solid var(--line);border-radius:6px;background:var(--panel);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.rxdot{width:min(48vw,190px);aspect-ratio:1;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 32px var(--f-display);font-variant-numeric:tabular-nums;color:var(--dim)}
+.rxpad.go .rxdot{background:var(--ice);border-color:var(--ice);color:#04121a;box-shadow:0 0 44px rgba(127,233,255,.6)}
+.rxpad.early .rxdot{border-color:var(--amber);color:var(--amber);font-size:20px}
+.rxpad .hint{text-align:center;min-height:1.45em}
 </style>
 </head>
 <body>
@@ -393,7 +421,7 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
       <div class="panel" id="linkBox"></div>
       <div class="panel">
         <span class="lab">Backup</span>
-        <p class="hint">Your runs, workouts, activities and sleep are stored on this phone. Copy a backup now and then, and before changing phones.</p>
+        <p class="hint">Your runs, workouts, activities, sleep and body checks are stored on this phone. Copy a backup now and then, and before changing phones.</p>
         <div class="row">
           <button class="btn small" id="copyBk" type="button">Copy backup</button>
           <button class="btn small" id="restoreBk" type="button">Restore from text</button>
@@ -413,18 +441,21 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
     <section class="view" id="v-train">
       <h2>Training</h2>
       <div id="train" style="display:flex;flex-direction:column;gap:14px"></div>
-      <p class="hint" style="text-align:center">Vector v<span id="ver">0.7</span></p>
+      <p class="hint" style="text-align:center">Vector v<span id="ver">0.8</span></p>
     </section>
 
-    <!-- SLEEP -->
-    <section class="view" id="v-sleep">
-      <h2>Sleep</h2>
+    <!-- BODY: the daily body score, then sleep -->
+    <section class="view" id="v-body">
+      <h2>Body</h2>
+      <div id="bdTop" class="bdcol"></div>
+      <h2 class="sub" id="slHead">Sleep</h2>
       <div id="slBody"></div>
+      <div id="bdInfo" class="bdcol"></div>
     </section>
   </main>
 
   <nav id="nav">
-    <a href="#run">Run</a><a href="#log">Log</a><a href="#debrief">Debrief</a><a href="#train">Train</a><a href="#sleep">Sleep</a>
+    <a href="#run">Run</a><a href="#log">Log</a><a href="#debrief">Debrief</a><a href="#train">Train</a><a href="#body">Body</a>
   </nav>
 </div>
 
@@ -471,6 +502,8 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
 
 <div id="priv" role="dialog" aria-label="Private"><div class="pvin" id="pvBody"></div></div>
 
+<div id="rx" role="dialog" aria-label="Reaction test"><div class="rxin" id="rxBody"></div></div>
+
 <div id="finale" role="dialog" aria-label="Session complete">
   <canvas id="fx"></canvas>
   <div class="fin">
@@ -497,7 +530,7 @@ nav a{letter-spacing:.1em;font-size:10.5px;padding-left:1px;padding-right:1px}
 
 <script>
 (()=>{'use strict';
-const VERSION='0.7';
+const VERSION='0.8';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const mem={};
 const store={
@@ -509,9 +542,12 @@ const DEF={goal:3,effort:'steady',mode:'free',distKm:3,timeMin:20,ivRun:2,ivWalk
 let S=Object.assign({},DEF,store.get('vector.settings',{}));
 let runs=store.get('vector.runs',[]),workouts=store.get('vector.workouts',[]),acts=store.get('vector.acts',[]),sleep=store.get('vector.sleep',[]);
 sleep=Array.isArray(sleep)?sleep.filter(x=>x&&typeof x.d==='string'&&isFinite(x.bed)&&isFinite(x.wake)&&x.wake>x.bed):[];
+/* v0.8: one body check a day, kept only on this phone (vector.body). The format is in the body score section. */
+let body=store.get('vector.body',[]);
+body=Array.isArray(body)?body.filter(x=>x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)):[];
 /* Link to Claude (optional): the owner's GitHub key and the sync state. Kept apart from settings so it is never in a backup. */
 let LK=Object.assign({repo:'',key:'',path:'vector-log.json',sha:'',hash:'',at:0,err:''},store.get('vector.link',{})),lkT=null,lkBusy=false;
-const save=()=>{store.set('vector.runs',runs);store.set('vector.workouts',workouts);store.set('vector.acts',acts);store.set('vector.sleep',sleep);store.set('vector.settings',S);linkSoon()};
+const save=()=>{store.set('vector.runs',runs);store.set('vector.workouts',workouts);store.set('vector.acts',acts);store.set('vector.sleep',sleep);store.set('vector.body',body);store.set('vector.settings',S);linkSoon()};
 
 /* ---------- helpers ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -1055,7 +1091,7 @@ function loadSampleActs(){
   });
   acts.sort(byStart);save();
 }
-$('#copyBk').onclick=async()=>{const txt=JSON.stringify({app:'vector',v:4,runs,workouts,acts,sleep,settings:S});
+$('#copyBk').onclick=async()=>{const txt=JSON.stringify({app:'vector',v:5,runs,workouts,acts,sleep,body,settings:S});
   try{await navigator.clipboard.writeText(txt);toast('Backup copied. Paste it somewhere safe, like a note to yourself.')}catch(e){$('#bkText').value=txt;toast('Copy was blocked. The backup text is in the box, select and copy it.')}};
 $('#restoreBk').onclick=()=>{try{const o=JSON.parse($('#bkText').value);if(!o||!Array.isArray(o.runs))throw 0;
   let n=0;const add=(arr,src,ok)=>{const ids=new Set(arr.map(r=>r.id));(Array.isArray(src)?src:[]).forEach(r=>{if(r&&r.id&&!ids.has(r.id)&&ok(r)){arr.push(r);n++}});arr.sort(byStart)};
@@ -1063,6 +1099,12 @@ $('#restoreBk').onclick=()=>{try{const o=JSON.parse($('#bkText').value);if(!o||!
   (Array.isArray(o.sleep)?o.sleep:[]).forEach(x=>{if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.d)||!isFinite(x.bed)||!isFinite(x.wake)||x.wake-x.bed<36e5||x.wake-x.bed>576e5||sleep.some(y=>y.d===x.d))return;
     const r={id:isFinite(x.id)&&!sleep.some(y=>y.id===x.id)?+x.id:uid(sleep,+x.wake),d:x.d,bed:+x.bed,wake:+x.wake};if(SLQL[x.q])r.q=x.q;if(x.sample)r.sample=true;sleep.push(r);n++});
   sleep.sort((a,b)=>a.wake-b.wake);
+  (Array.isArray(o.body)?o.body:[]).forEach(x=>{if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.d)||body.some(y=>y.d===x.d))return;
+    const r={id:isFinite(x.id)&&!body.some(y=>y.id===x.id)?+x.id:uid(body,Date.now()),d:x.d,at:isFinite(x.at)?+x.at:slKeyT(x.d)};let k=0;
+    BQ.forEach(q=>{if(bdOk(x[q[0]])){r[q[0]]=x[q[0]];k++}});if(!k)return;
+    if(x.rt&&x.rt.med>0)r.rt={med:Math.round(+x.rt.med),slow:Math.max(0,Math.round(+x.rt.slow)||0),early:Math.max(0,Math.round(+x.rt.early)||0),n:Math.max(0,Math.round(+x.rt.n)||0)};
+    if(typeof x.cid==='string')r.cid=x.cid;if(x.sample)r.sample=true;body.push(r);n++});
+  body.sort(bdByDay);
   save();$('#bkText').value='';renderLog();toast(n+' entr'+(n===1?'y':'ies')+' restored.')}catch(e){toast('That text is not a Vector backup. Paste the full text from Copy backup.')}};
 
 /* ---------- log by chat ---------- */
@@ -1094,11 +1136,12 @@ function fromInbox(it){
   return['a',{start,type:p?p[0]:'custom',name:clean(it.name,24)||(p?p[1]:'Activity'),min:min?Math.round(min):null,feel,note}];
 }
 /* One inbox file into the log. priv = the private inbox in the owner's linked repository (Link to Claude):
-   the only place a night of sleep may come from, since inbox.json here is public. */
+   the only place a night of sleep or a body check may come from, since inbox.json here is public. */
 function mergeBox(box,priv,acc){
   (Array.isArray(box.removed)?box.removed:[]).forEach(id=>{
     const f=findSid(id);if(f){arrOf(f.k).splice(f.i,1);acc.changed++}
     const si=sleep.findIndex(x=>x.sid===id);if(si>=0){sleep.splice(si,1);acc.changed++}
+    const bi=body.findIndex(x=>x.cid===id);if(bi>=0){body.splice(bi,1);acc.changed++}
     if(SY.pend&&SY.pend.sid===id){SY.pend=null;acc.changed++}
     delete SY.seen[id];
   });
@@ -1106,6 +1149,7 @@ function mergeBox(box,priv,acc){
     if(!it||typeof it.id!=='string'||SY.gone.includes(it.id))return;
     const sig=JSON.stringify(it);
     if(it.k==='s'){if(priv)slMerge(it,sig,acc);return}
+    if(it.k==='b'){if(priv)bdMerge(it,sig,acc);return}
     const f=findSid(it.id);
     if(f&&(!SY.seen[it.id]||SY.seen[it.id]===sig)){SY.seen[it.id]=sig;return}
     const made=fromInbox(it),rec=made[1];
@@ -1474,7 +1518,7 @@ function slSave(){
   const rec={id:old?old.id:uid(sleep,n.wake),d:F.d,bed:n.bed,wake:n.wake};if(SLQL[F.q])rec.q=F.q;if(old&&old.sid)rec.sid=old.sid;
   if(SY.pend&&SY.pend.d===F.d){SY.pend=null;store.set('vector.sync',SY)}
   sleep.push(rec);sleep.sort((a,b)=>a.wake-b.wake);save();
-  slF=null;slMsg='';renderSleep();$('#main').scrollTop=0;
+  slF=null;slMsg='';renderSleep();slTop();
   toast(fDur(n.min)+' of sleep saved.'+(n.min<420?' That’s under 7 hours.':''));
 }
 function slInsights(){
@@ -1572,7 +1616,7 @@ function slFactsHtml(){
   </ul><p class="hint">Log your best guess of when you fell asleep. Time spent lying awake doesn’t count.</p>
   <p class="hint">Sources: ${[a('https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/','AASM and SRS, 2015'),a('https://pubmed.ncbi.nlm.nih.gov/37738616/','Windred et al., 2024'),a('https://aasm.org/social-jet-lag-is-associated-with-worse-mood-poorer-health-and-heart-disease/','AASM on social jetlag, 2017'),a('https://pmc.ncbi.nlm.nih.gov/articles/PMC10354314/','Cunha et al., 2023'),a('https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807/','Drake et al., 2013'),a('https://pubmed.ncbi.nlm.nih.gov/30374942/','Stutz et al., 2019'),a('https://www.nhs.uk/conditions/insomnia/','NHS')].join(' · ')}</p></div>`;
 }
-function renderSleep(){
+function slRender(){
   const B=$('#slBody'),today=slKey(Date.now()),ln=sleep.find(x=>x.d===today);
   if(!slF&&!ln)slOpen(today);
   let h=slF?slFormHtml():slSummaryHtml(ln);
@@ -1612,7 +1656,7 @@ $('#slBody').addEventListener('click',e=>{
   if(a==='q'&&slF)slF.q=slF.q===b.dataset.v?null:b.dataset.v;
   else if(a==='save'){slSave();return}
   else if(a==='cancel'){slF=null;slMsg='';slDel=false}
-  else if(a==='edit'){slOpen(b.dataset.d);renderSleep();$('#main').scrollTop=0;return}
+  else if(a==='edit'){slOpen(b.dataset.d);renderSleep();slTop();return}
   else if(a==='other'){const t=slKey(Date.now());let k=slShift(t,-1);for(let i=1;i<=14;i++){const c=slShift(t,-i);if(!sleep.some(x=>x.d===c)){k=c;break}}slOpen(k)}
   else if(a==='del1')slDel=true;
   else if(a==='del0')slDel=false;
@@ -1634,6 +1678,358 @@ $('#slBody').addEventListener('change',e=>{
   renderSleep();
 });
 ['pointerover','focusin','click'].forEach(n=>$('#slBody').addEventListener(n,tipOn));
+function slTop(){const h=$('#slHead');if(h)h.scrollIntoView({block:'start'})}
+
+/* ---------- body score ---------- */
+/* One check a day, made in the morning, kept only on this phone (vector.body):
+   {id, d:'YYYY-MM-DD', at:ms, energy, muscles, mood, stress, appetite (each 1 to 5, and 5 is always the best:
+    muscles 5 = not sore, stress 5 = relaxed), rt?:{med, slow, early, n} (the reaction test, in ms),
+    cid? (the private inbox id when Claude logged it), sample?}.
+   The score is worked out each time it is shown, from the check, the night in the sleep log dated the same morning
+   and the reaction test. It never goes into the summary for Claude (Link to Claude), like sleep. */
+const BQ=[
+ ['energy','Energy',['Drained','Low','Okay','Good','Full of energy']],
+ ['muscles','Muscles',['Very sore','Sore','A bit sore','Barely sore','Not sore']],
+ ['mood','Mood',['Very low','Low','Okay','Good','Great']],
+ ['stress','Stress',['Very stressed','Stressed','Some stress','Calm','Relaxed']],
+ ['appetite','Appetite',['None','Poor','Okay','Good','Great']]];
+const BW={sleep:30,energy:20,muscles:15,mood:15,stress:10,appetite:10,rt:15};
+const BPTS=[0,30,60,80,100];
+const BBAND=[[80,'Go hard','#6dffb0'],[60,'Normal day','#7fe9ff'],[40,'Take it easier','#ffb347'],[0,'Rest','#ff6482']];
+const BADV={
+ 'Go hard':['A good day for a hard session or a longer run.','Put your hardest task first, while you’re fresh.'],
+ 'Normal day':['Train as planned.','A normal working day. Take short breaks between focused blocks.'],
+ 'Take it easier':['Go lighter: an easy run, lighter weights, or just stretching.','Do the one task that matters most first, in short focused blocks with breaks.'],
+ 'Rest':['Rest today. Walk and stretch instead of training.','Keep work to what has to be done today, and get to bed early.']};
+const bdOk=v=>Number.isInteger(v)&&v>=1&&v<=5;
+const bdByDay=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0;
+const bdRated=c=>BQ.filter(q=>bdOk(c[q[0]])).length;
+const bdBand=s=>BBAND.find(b=>s>=b[0]);
+/* Sleep: full marks at the sleep target, 80 at 7 h, 55 at 6 h, 30 at 5 h, 0 at 4 h; 10 off after waking up "okay", 20 after "tired". */
+function bdSleepPts(n){
+  if(!n)return null;
+  const h=slMinOf(n)/60,T=slT();let p;
+  if(h>=10.5)p=90;else if(h>=T)p=100;else if(h>=7)p=80+20*(h-7)/(T-7);
+  else if(h>=6)p=55+25*(h-6);else if(h>=5)p=30+25*(h-5);else if(h>=4)p=30*(h-4);else p=0;
+  if(n.q==='ok')p-=10;else if(n.q==='tired')p-=20;
+  return Math.max(0,Math.min(100,Math.round(p)));
+}
+/* The reaction test counts once there are 3 earlier tests: 70 at your usual speed (the median of up to 10 earlier tests),
+   20 points for every 5% faster or slower, and 10 off for each slow response. */
+const bdRtPrev=d=>body.filter(x=>x.d<d&&x.rt&&x.rt.med>0);
+function bdRtBase(d){const L=bdRtPrev(d).sort((a,b)=>bdByDay(b,a)).slice(0,10).map(x=>x.rt.med);return L.length>=3?slMedian(L):null}
+function bdRtPts(c){
+  if(!c.rt||!(c.rt.med>0))return null;
+  const base=bdRtBase(c.d);if(!base)return null;
+  return Math.max(0,Math.min(100,Math.round(70+400*(base/c.rt.med-1)-10*(c.rt.slow||0))));
+}
+function bdParts(c){
+  const n=sleep.find(x=>x.d===c.d),P=[],sp=bdSleepPts(n);
+  if(sp!=null)P.push({k:'sleep',l:'Sleep',p:sp,w:BW.sleep,v:fDur(slMinOf(n))+(n.q?' · '+SLQL[n.q]:'')});
+  BQ.forEach(q=>{const v=c[q[0]];if(bdOk(v))P.push({k:q[0],l:q[1],p:BPTS[v-1],w:BW[q[0]],v:v+' · '+q[2][v-1]})});
+  const rp=bdRtPts(c);if(rp!=null)P.push({k:'rt',l:'Reaction',p:rp,w:BW.rt,v:c.rt.med+' ms'+(c.rt.slow?' · '+c.rt.slow+' slow':'')});
+  return P;
+}
+/* Weighted average of the parts there are. At least 3 of the 5 ratings are needed for a score. */
+function bdScore(c){
+  if(!c||bdRated(c)<3)return null;
+  const P=bdParts(c),W=P.reduce((s,x)=>s+x.w,0);
+  return Math.round(P.reduce((s,x)=>s+x.p*x.w,0)/W);
+}
+/* Your normal: the median score of the 28 days before, once there are 7 checks. */
+function bdNormal(d){
+  const from=slShift(d,-28),L=body.filter(x=>x.d<d&&x.d>=from).map(bdScore).filter(s=>s!=null);
+  return L.length>=7?Math.round(slMedian(L)):null;
+}
+/* A check told to Claude, from the private inbox: {id, k:'b', date, energy?, muscles?, mood?, stress?, appetite?}
+   (1 to 5, 5 the best). A check the owner made on the phone for the same day always wins;
+   of two checks from chat for the same day, the one with the later id wins. */
+function bdMerge(it,sig,acc){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(it.date||''))return;
+  const d=it.date,other=body.find(x=>x.d===d&&x.cid!==it.id);
+  if(other&&(!other.cid||other.cid>it.id)){SY.seen[it.id]=sig;return}
+  let mine=body.findIndex(x=>x.cid===it.id);
+  if(mine>=0&&!other&&SY.seen[it.id]===sig)return;
+  const old=mine>=0?body[mine]:other,rec={id:old?old.id:uid(body,Date.now()),d,at:old&&old.at?old.at:Date.now(),cid:it.id};
+  let k=0;BQ.forEach(q=>{const v=+it[q[0]];if(bdOk(v)){rec[q[0]]=v;k++}});
+  if(!k)return;
+  if(old&&old.rt)rec.rt=old.rt;
+  if(other){body.splice(body.indexOf(other),1);acc.changed++}
+  mine=body.findIndex(x=>x.cid===it.id);
+  if(mine>=0){body.splice(mine,1);if(!other)acc.changed++}else if(!other)acc.added++;
+  body.push(rec);body.sort(bdByDay);SY.seen[it.id]=sig;
+  if(bF&&!bF.orig&&bF.d===d)bF=null;
+}
+let bF=null,bDel=false,bMsg='';
+function bdOpen(d){
+  const ex=body.find(x=>x.d===d);bF={d,orig:ex?d:null,rt:ex&&ex.rt?ex.rt:null};
+  BQ.forEach(q=>{bF[q[0]]=ex&&bdOk(ex[q[0]])?ex[q[0]]:null});
+  bDel=false;bMsg='';
+}
+function bdSaveCheck(){
+  const F=bF;if(!F)return;
+  if(BQ.some(q=>!bdOk(F[q[0]]))){bMsg='Rate all five to get your score.';renderSleep();return}
+  const old=body.find(x=>x.d===F.d),rec={id:old?old.id:uid(body,Date.now()),d:F.d,at:old&&old.at?old.at:Date.now()};
+  BQ.forEach(q=>{rec[q[0]]=F[q[0]]});if(F.rt)rec.rt=F.rt;if(old&&old.cid)rec.cid=old.cid;
+  body=body.filter(x=>x.d!==F.d);body.push(rec);body.sort(bdByDay);save();
+  bF=null;bMsg='';renderSleep();$('#main').scrollTop=0;
+  const s=bdScore(rec);toast('Body score '+s+': '+bdBand(s)[1].toLowerCase()+'.');
+}
+function bdFormHtml(){
+  const F=bF,n=sleep.find(x=>x.d===F.d),today=slKey(Date.now());
+  const sl=n?`<p class="hint">Sleep comes from your sleep log: ${fDur(slMinOf(n))}${n.q?', '+SLQL[n.q].toLowerCase():''}.</p>`
+    :F.d===today?`<p class="hint">Last night’s sleep isn’t logged yet. <button class="lnk" type="button" data-bd="tosleep" style="padding:0">Log it below</button> and it counts toward the score.</p>`:'';
+  return`<div class="panel mark" id="bdForm"><div class="th2"><span class="lab">${F.orig?'Edit today’s check':'Morning check'} · ${fDate(slKeyT(F.d))}</span>${F.orig?`<button class="lnk" type="button" data-bd="cancel">Cancel</button>`:''}</div>
+    <p class="hint">How do you feel right now? 5 is always the best.</p>${sl}
+    ${BQ.map(q=>{const v=F[q[0]];return`<div class="bq"><div class="th2"><span class="lab">${q[1]}</span><span class="bqv${v?'':' no'}">${v?v+' · '+q[2][v-1]:'Not rated'}</span></div>
+      <div class="seg" role="group" aria-label="${q[1]}">${[1,2,3,4,5].map(i=>`<button type="button" data-bd="r" data-q="${q[0]}" data-v="${i}" aria-pressed="${v===i}" aria-label="${q[1]} ${i}, ${q[2][i-1]}">${i}</button>`).join('')}</div>
+      <div class="bqe"><span>1 ${q[2][0]}</span><span>5 ${q[2][4]}</span></div></div>`}).join('')}
+    <div class="bq"><div class="th2"><span class="lab">Reaction test · optional</span>${F.rt?`<span class="bqv">${F.rt.med} ms</span>`:''}</div>
+      <p class="hint">${F.rt?'Done: typical response '+F.rt.med+' ms'+(F.rt.slow?', '+F.rt.slow+' slow':'')+'.':'One minute of tapping when a light comes on. It measures how alert you are.'}</p>
+      <button class="btn small" type="button" data-bd="rx">${F.rt?'Do it again':'Start the test'}</button></div>
+    ${bMsg?`<p class="err" role="alert">${esc(bMsg)}</p>`:''}
+    <button class="btn primary" type="button" data-bd="save">See my score</button>
+    ${F.orig?(bDel?`<div class="row"><button class="btn small stop" type="button" data-bd="del2">Delete for good</button><button class="btn small" type="button" data-bd="del0">Keep</button></div>`:`<button class="btn small" type="button" data-bd="del1">Delete today’s check</button>`):''}
+  </div>`;
+}
+/* A half-circle gauge: the score on the outer arc, the four bands as a thin inner arc. */
+function bdGauge(s){
+  const b=bdBand(s),cx=120,cy=120;
+  const pt=(p,r)=>{const a=Math.PI*(1-p/100);return(cx+r*Math.cos(a)).toFixed(1)+' '+(cy-r*Math.sin(a)).toFixed(1)};
+  const arc=(p0,p1,r,col,w,op)=>`<path d="M${pt(p0,r)} A${r} ${r} 0 0 1 ${pt(p1,r)}" fill="none" stroke="${col}" stroke-width="${w}"${op?` opacity="${op}"`:''}/>`;
+  let g=arc(0,100,100,'#1f2e4b',10);
+  [[0,40,'#ff6482'],[40,60,'#ffb347'],[60,80,'#7fe9ff'],[80,100,'#6dffb0']].forEach(z=>{g+=arc(z[0]+.7,z[1]-.7,86,z[2],3,.5)});
+  if(s>0)g+=arc(0,s,100,b[2],10);
+  g+=`<circle cx="${pt(s,100).split(' ')[0]}" cy="${pt(s,100).split(' ')[1]}" r="7" fill="${b[2]}" stroke="#060912" stroke-width="3"/>`;
+  return`<div class="gauge" style="--tone:${b[2]}"><svg viewBox="0 0 240 128" role="img" aria-label="Body score ${s} of 100, ${b[1]}">${g}</svg><div class="gv"><b>${s}</b><span>${b[1]}</span></div></div>`;
+}
+function bdScoreHtml(c){
+  const today=slKey(Date.now()),nr=bdRated(c),own=c.d===today;
+  let h=`<div class="panel mark" id="bdScore"><div class="th2"><span class="lab">Body score · ${fDate(slKeyT(c.d))}${c.sample?'<span class="tag">SAMPLE</span>':''}</span>${own?`<button class="lnk" type="button" data-bd="edit">${nr<5?'Finish the check':'Edit'}</button>`:''}</div>`;
+  if(nr<3)return h+`<p>${nr?'Only '+nr+' of the five ratings '+(nr===1?'is':'are')+' in so far':'No ratings yet'}, which isn’t enough for a score.</p>${own?`<button class="btn" type="button" data-bd="edit">Add the rest</button>`:''}</div>`;
+  const s=bdScore(c),b=bdBand(s),adv=BADV[b[1]],norm=bdNormal(c.d),P=bdParts(c),n=sleep.find(x=>x.d===c.d),notes=[];
+  h+=bdGauge(s);
+  if(norm!=null){const df=s-norm;h+=`<p class="hint" style="text-align:center">Your normal is ${norm}. ${Math.abs(df)<=5?'Today is about the same.':'Today is '+Math.abs(df)+(df<0?' below it.':' above it.')}</p>`}
+  h+=`<p><b>Training:</b> ${adv[0]}</p><p><b>Work:</b> ${adv[1]}</p>`;
+  if(!n)notes.push(own?'Last night’s sleep isn’t logged, so the score leaves it out. <button class="lnk" type="button" data-bd="tosleep" style="padding:0">Log it below</button>':'No sleep was logged for that night.');
+  else if(slMinOf(n)<360)notes.push('After a short night, keep training easy and get to bed on time tonight.');
+  if(bdOk(c.muscles)&&c.muscles<=2)notes.push('Sore muscles: give them a break from heavy work. Easy movement and stretching help them recover.');
+  if(nr<5)notes.push('Based on '+nr+' of the five ratings.');
+  h+=notes.map(x=>`<p class="hint">${x}</p>`).join('');
+  h+=`<div class="bdparts">${P.map(x=>`<div class="bdr"><span>${x.l}</span><span class="trk"><i style="width:${x.p}%;background:${bdBand(x.p)[2]}"></i></span><b>${x.p}</b><small>${esc(x.v)}</small></div>`).join('')}</div>`;
+  if(c.rt&&bdRtPts(c)==null)h+=`<p class="hint">Reaction test: ${c.rt.med} ms. It counts toward the score once you have 3 earlier tests to compare with (${Math.min(3,bdRtPrev(c.d).length)} so far).</p>`;
+  else if(!c.rt&&own)h+=`<button class="btn small" type="button" data-bd="rx">Reaction test · 1 min</button>`;
+  if(c.cid)h+=`<p class="hint">From your chat with Claude.</p>`;
+  return h+'</div>';
+}
+function bdChart(){
+  const today=slKey(Date.now()),D=[];
+  for(let i=13;i>=0;i--){const k=slShift(today,-i);D.push({k,s:bdScore(body.find(x=>x.d===k))})}
+  if(D.filter(x=>x.s!=null).length<2)return'';
+  const norm=bdNormal(today),H=88,B=104,sw=292/14,bw=12,y=v=>v/100*H;
+  let g='';
+  [40,60,80].forEach(v=>{g+=`<line x1="22" x2="316" y1="${(B-y(v)).toFixed(1)}" y2="${(B-y(v)).toFixed(1)}" stroke="#1f2e4b" stroke-dasharray="2 3"/><text x="18" y="${(B-y(v)+3).toFixed(1)}" text-anchor="end">${v}</text>`});
+  let s='';
+  D.forEach((d,i)=>{
+    const x=24+i*sw+(sw-bw)/2,cur=d.k===today,dt=new Date(slKeyT(d.k)),tip=fDate(slKeyT(d.k))+' · '+(d.s==null?'no check':d.s+', '+bdBand(d.s)[1].toLowerCase());
+    s+=`<g class="hit" tabindex="0" data-tip="${esc(tip)}"><rect x="${(24+i*sw).toFixed(1)}" y="8" width="${sw.toFixed(1)}" height="112" fill="transparent"/>`+
+      (d.s!=null?`<rect class="bdbar" x="${x.toFixed(1)}" y="${(B-Math.max(2,y(d.s))).toFixed(1)}" width="${bw}" height="${Math.max(2,y(d.s)).toFixed(1)}" rx="2" fill="${bdBand(d.s)[2]}"/>`:'')+
+      `<text x="${(x+bw/2).toFixed(1)}" y="118" text-anchor="middle"${cur?' class="hi"':''}>${dt.getDate()}</text></g>`;
+  });
+  const ny=norm!=null?B-y(norm):0,last=D.slice().reverse().find(x=>x.s!=null);
+  return`<div class="panel"><div class="ch"><span class="lab">Body score, 14 days</span><span class="tip">${esc(fDate(slKeyT(last.k))+' · '+last.s)}</span></div>
+    <svg class="chart" viewBox="0 0 320 124" role="img" aria-label="Body score for each of the last 14 days"><line x1="22" x2="316" y1="${B}" y2="${B}" stroke="#1f2e4b"/>${g}${s}${norm!=null?`<line x1="22" x2="316" y1="${ny.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#dce8ff" stroke-width="1.5" stroke-dasharray="5 4" opacity=".7" pointer-events="none"/>`:''}</svg>
+    <div class="lg"><span><i style="background:#6dffb0"></i>Go hard</span><span><i style="background:#7fe9ff"></i>Normal</span><span><i style="background:#ffb347"></i>Easier</span><span><i style="background:#ff6482"></i>Rest</span>${norm!=null?'<span>Dashed line: your normal, '+norm+'</span>':''}</div>
+    <span class="hint">Tap a day to read it.</span></div>`;
+}
+const BTIP={
+ sleep:'Your sleep scores lowest. An earlier, steadier bedtime is the quickest way to raise the whole score.',
+ energy:'Low energy most mornings. Check your sleep and meals first. If you feel drained for weeks without a clear reason, see a doctor.',
+ muscles:'Your muscles stay sore. Leave about 48 hours between hard sessions for the same muscles, and keep some days easy.',
+ mood:'Mood is your lowest part. Daylight, exercise and time with people help, and so does talking to someone you trust.',
+ stress:'Stress is your lowest part. Plan breaks into the day, and one thing each evening that helps you switch off.',
+ appetite:'Your appetite is the lowest part. Regular, smaller meals are easier to manage. If it lasts more than two weeks, see a doctor.'};
+function bdInsights(){
+  if(!body.length)return null;
+  const today=slKey(Date.now()),f7=slShift(today,-6),f14=slShift(today,-13),f28=slShift(today,-27),C=body.filter(x=>bdRated(x)>=3);
+  const L14=C.filter(x=>x.d>=f14),L7=C.filter(x=>x.d>=f7),P7=L14.filter(x=>x.d<f7),L28=C.filter(x=>x.d>=f28);
+  if(L14.length<5)return[{t:'info',h:'Do the check for a few more days',p:'Patterns show up here after about a week of morning checks.'}];
+  const out=[],avg=a=>a.reduce((s,x)=>s+x,0)/a.length,cnt=(k,max)=>L7.filter(x=>bdOk(x[k])&&x[k]<=max).length;
+  if(L7.length>=3){
+    const a=Math.round(avg(L7.map(bdScore))),p=P7.length>=3?Math.round(avg(P7.map(bdScore))):null;
+    out.push({t:a>=60?'good':a>=40?'info':'warn',h:'Average this week: '+a+(p!=null?', the week before: '+p:''),
+      p:a>=60?'Most days you’re ready to train and work as normal.':a>=40?'Many days call for an easier pace. The parts below show what pulls the score down.':'A hard week for your body. Sleep, food and rest come first.'});
+  }
+  const streak=new Set();
+  const m=cnt('mood',2),st=cnt('stress',2),ap=cnt('appetite',2);
+  if(m>=4){streak.add('mood');out.push({t:'warn',h:'Low mood on '+m+' of the last 7 days',p:'Talking it over helps, with a friend, family or a counselor. If low mood lasts two weeks or more, see a doctor or a counselor.'})}
+  if(st>=4){streak.add('stress');out.push({t:'warn',h:'High stress on '+st+' of the last 7 days',p:'Plan something each day that helps you switch off, and talk to someone if it keeps up.'})}
+  if(ap>=3){streak.add('appetite');out.push({t:'warn',h:'Poor appetite on '+ap+' of the last 7 days',p:'If it lasts more than two weeks, or you lose weight without trying, see a doctor.'})}
+  if(L7.length>=3){
+    const parts={};L7.forEach(c=>bdParts(c).forEach(x=>{if(x.k!=='rt')(parts[x.k]=parts[x.k]||[]).push(x.p)}));
+    const lo=Object.entries(parts).filter(e=>e[1].length>=3).map(e=>[e[0],avg(e[1])]).sort((a,b)=>a[1]-b[1])[0];
+    if(lo&&lo[1]<60&&!streak.has(lo[0])){const lab=lo[0]==='sleep'?'Sleep':BQ.find(q=>q[0]===lo[0])[1];out.push({t:'info',h:lab+' pulls your score down most this week',p:BTIP[lo[0]]})}
+  }
+  const wS=L28.filter(c=>sleep.some(n=>n.d===c.d)),sh=wS.filter(c=>slMinOf(sleep.find(n=>n.d===c.d))<420),lg=wS.filter(c=>slMinOf(sleep.find(n=>n.d===c.d))>=420);
+  if(sh.length>=3&&lg.length>=3){const a=Math.round(avg(sh.map(bdScore))),b2=Math.round(avg(lg.map(bdScore)));if(b2-a>=5)out.push({t:'info',h:'After nights under 7 hours, your score averages '+a,p:'After longer nights it averages '+b2+'. Sleep is the part that’s easiest to change.'})}
+  const wd=new Set(workouts.filter(w=>!w.sample).map(w=>slKey(w.start))),mu=L28.filter(c=>bdOk(c.muscles)),af=mu.filter(c=>wd.has(slShift(c.d,-1))),ot=mu.filter(c=>!wd.has(slShift(c.d,-1)));
+  if(af.length>=3&&ot.length>=3){const a=avg(af.map(c=>c.muscles)),b2=avg(ot.map(c=>c.muscles));if(b2-a>=.8)out.push({t:'info',h:'Your muscles are sorer the day after a workout',p:'They average '+a.toFixed(1)+' after a workout day and '+b2.toFixed(1)+' on other days, where 5 is not sore. That’s normal. Keep about 48 hours between hard sessions for the same muscles.'})}
+  if(!out.length)out.push({t:'good',h:'No clear problems so far',p:'Keep doing the morning check. Patterns need a couple of weeks.'});
+  return out;
+}
+function bdTopHtml(){
+  const today=slKey(Date.now()),c=body.find(x=>x.d===today);
+  if(!bF&&!c)bdOpen(today);
+  let h=bF?bdFormHtml():bdScoreHtml(c);
+  h+=bdChart();
+  const I=bdInsights();
+  if(I)h+=`<div class="panel"><span class="lab">What your checks say</span>${I.map(i=>`<div class="ins" data-t="${i.t}"><div><b>${esc(i.h)}</b><span>${esc(i.p)}</span></div></div>`).join('')}</div>`;
+  return h;
+}
+function bdInfoHtml(){
+  const a=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  let h='';
+  if(!body.length)h+=`<div class="panel"><p class="hint">Do the morning check for a week and this tab shows your score over time, your normal, and what pulls it down.</p><button class="btn small" type="button" data-bd="sample">Load sample checks</button></div>`;
+  if(body.some(x=>x.sample))h+=`<div class="panel warn"><p class="hint">Checks tagged SAMPLE are made-up examples, not yours.</p><button class="btn small" type="button" data-bd="clearsample">Remove sample checks</button></div>`;
+  return h+`<div class="panel"><h2 style="color:var(--text)">How the body score works</h2><ul class="plain">
+    <li>Each morning, rate five things from 1 to 5, where 5 is always the best: energy, muscles (5 is not sore), mood, stress (5 is relaxed) and appetite. You can also tell Claude, once Vector is linked.</li>
+    <li>Last night’s sleep comes from your sleep log. ${slFT(slT())}, your sleep target, scores full marks. Less sleep scores lower, and waking up only okay or tired takes points off.</li>
+    <li>Sleep counts for 30% of the score, energy 20%, muscles 15%, mood 15%, stress 10% and appetite 10%. Anything missing is left out and the rest is scaled up.</li>
+    <li>The reaction test is optional. After 3 tests it counts for a small share too, compared only with your own earlier results, since every phone screen adds its own delay.</li>
+    <li>80 and up: go hard. 60 to 79: a normal day. 40 to 59: take it easier. Under 40: rest.</li>
+    <li>After 7 checks you also see your normal, so you can tell when a day is unusual for you.</li>
+    <li>It’s a guide for planning your day, not a medical test. Pain, illness, or low mood that won’t lift are reasons to see a doctor.</li>
+  </ul></div>
+  <div class="panel"><h2 style="color:var(--text)">What the research says</h2><ul class="plain">
+    <li>Sports teams follow how their players recover with short daily questionnaires like this one. A review of 56 studies found that these self-ratings tracked the effects of training more sensitively and more consistently than blood tests or heart-rate measures.</li>
+    <li>The five questions follow a wellness questionnaire used with professional rugby players, which rates fatigue, sleep quality, muscle soreness, stress and mood from 1 to 5. Here the sleep log takes the place of sleep quality, and appetite is added.</li>
+    <li>The reaction test is a one-minute version of the psychomotor vigilance test, which sleep researchers use to measure alertness. A 3-minute version picked up sleep loss about as well as the standard 10-minute test, though a later study found that the short version doesn’t track the long one closely. One minute on a phone is rougher still, so it only counts for a small share.</li>
+  </ul><p class="hint">Sources: ${[a('https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708/','Saw et al., 2016'),a('https://doi.org/10.1123/ijspp.5.3.367','McLean et al., 2010'),a('https://pmc.ncbi.nlm.nih.gov/articles/PMC3197786/','Basner et al., 2011'),a('https://pmc.ncbi.nlm.nih.gov/articles/PMC8885985/','Antler et al., 2022')].join(' · ')}</p></div>`;
+}
+/* The whole Body tab: the body score on top, then sleep, then how the score works. */
+function renderSleep(){$('#bdTop').innerHTML=bdTopHtml();slRender();$('#bdInfo').innerHTML=bdInfoHtml()}
+function bodyLine(){
+  const c=body.find(x=>x.d===slKey(Date.now())&&!x.sample),s=bdScore(c);
+  if(s!=null){const b=bdBand(s);return`<p class="hint">Body score ${s}, ${b[1].toLowerCase()}. ${BADV[b[1]][0]}</p>`}
+  const hr=new Date().getHours();
+  return hr>=5&&hr<15?`<a class="lnk" href="#body" style="padding-left:0;align-self:flex-start">${c?'Finish today’s body check':'Do today’s body check'}</a>`:'';
+}
+function loadSampleBody(){
+  const today=slKey(Date.now()),P=[[4,4,4,3,4],[3,2,3,3,4],[3,3,4,3,3],[4,4,4,4,4],[2,2,3,2,3],[3,3,3,3,3],[4,3,4,4,4],[5,4,4,4,5],[3,2,3,2,3],[3,3,3,3,4],[4,4,4,3,4],[2,3,2,2,2],[3,3,4,3,3]];
+  P.forEach((v,i)=>{const k=slShift(today,-(13-i));if(body.some(x=>x.d===k))return;const t=slKeyT(k)+8*36e5,r={id:uid(body,t),d:k,at:t,sample:true};BQ.forEach((q,j)=>{r[q[0]]=v[j]});body.push(r)});
+  body.sort(bdByDay);save();
+}
+function bdClick(e){
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const a=b.dataset.bd;if(!a)return;
+  if(a==='r'&&bF){const q=b.dataset.q,v=+b.dataset.v;bF[q]=bF[q]===v?null:v;bMsg=''}
+  else if(a==='save'){bdSaveCheck();return}
+  else if(a==='cancel'){bF=null;bMsg='';bDel=false}
+  else if(a==='edit')bdOpen(slKey(Date.now()));
+  else if(a==='rx'){rxOpen(bF?'form':'rec');return}
+  else if(a==='tosleep'){slTop();return}
+  else if(a==='del1')bDel=true;
+  else if(a==='del0')bDel=false;
+  else if(a==='del2'&&bF&&bF.orig){const d=bF.orig,g=body.find(x=>x.d===d);if(g&&g.cid&&!SY.gone.includes(g.cid)){SY.gone.push(g.cid);store.set('vector.sync',SY)}body=body.filter(x=>x.d!==d);save();bF=null;bDel=false;toast('Today’s check deleted.')}
+  else if(a==='sample'){loadSampleBody();toast('Sample checks loaded. They are tagged SAMPLE.')}
+  else if(a==='clearsample'){body=body.filter(x=>!x.sample);save()}
+  else return;
+  renderSleep();
+}
+$('#bdTop').addEventListener('click',bdClick);$('#bdInfo').addEventListener('click',bdClick);
+['pointerover','focusin','click'].forEach(n=>$('#bdTop').addEventListener(n,tipOn));
+
+/* ---------- reaction test ---------- */
+/* A one-minute version of the psychomotor vigilance test. The circle lights up after a random wait of 2 to 5 s.
+   Taps before the light, or faster than 100 ms, count as early; 500 ms or more counts as slow; no tap within 3 s counts as slow too. */
+const RX={dur:60000,lo:2000,hi:5000,slow:500,cap:3000,min:8};
+let rx=null;
+function rxOpen(target){rx={phase:'intro',target,rts:[],early:0,miss:0,msg:''};$('#rx').classList.add('on');rxRender()}
+function rxStop(){if(!rx)return;clearTimeout(rx.timer);clearTimeout(rx.fbT);clearInterval(rx.clk);cancelAnimationFrame(rx.raf);rx.on=false}
+function rxClose(){rxStop();rx=null;$('#rx').classList.remove('on');$('#rxBody').innerHTML=''}
+function rxRender(){
+  const B=$('#rxBody');if(!rx){B.innerHTML='';return}
+  const head=`<div class="th2"><span class="lab">Reaction test</span><button class="lnk" type="button" data-rx="close">${rx.phase==='run'?'Stop':'Close'}</button></div>`;
+  if(rx.phase==='intro'){
+    B.innerHTML=head+`<h1 class="pvt">Tap the moment the light comes on</h1>
+      <p class="hint">The circle lights up after a random wait. Tap anywhere in the box as soon as it does, but not before. It takes one minute, so pick a moment when nothing will interrupt you, and do it the same way each time, sitting or standing.</p>
+      ${rx.msg?`<p class="err" role="alert">${esc(rx.msg)}</p>`:''}<button class="btn primary" type="button" data-rx="go">Start</button>`;
+    return;
+  }
+  if(rx.phase==='run'){
+    B.innerHTML=head+`<div class="rxpad" id="rxPad"><div class="rxdot" id="rxDot"></div><p class="hint" id="rxHint">Tap when the circle lights up.</p></div><p class="hint" style="text-align:center"><span class="num" id="rxLeft">1:00</span> left</p>`;
+    return;
+  }
+  const r=rx.res,today=slKey(Date.now());
+  if(!r){B.innerHTML=head+`<p>${rx.rts.length?'Only '+rx.rts.length+' response'+(rx.rts.length===1?'':'s'):'No responses'}, too few to count.</p><p class="hint">Try again when you have a quiet minute.</p><button class="btn primary" type="button" data-rx="go">Try again</button>`;return}
+  const base=bdRtBase(today),pct=base?Math.round((r.med/base-1)*100):0;
+  const cmp=base?(Math.abs(pct)<=2?'About your usual speed.':Math.abs(pct)+'% '+(pct>0?'slower':'faster')+' than your usual '+Math.round(base)+' ms.')
+    :'Your first tests set your usual speed. The test counts toward the score once there are 3 earlier tests ('+Math.min(3,bdRtPrev(today).length)+' so far).';
+  B.innerHTML=head+`<h1 class="pvt">Test done</h1><div class="stats"><div class="stat"><span class="lab">Typical</span><b>${r.med}</b><span class="hint">ms</span></div><div class="stat"><span class="lab">Slow</span><b>${r.slow}</b><span class="hint">0.5 s or more</span></div><div class="stat"><span class="lab">Early</span><b>${r.early}</b><span class="hint">taps</span></div></div>
+    <p>${esc(cmp)}</p><p class="hint">${r.n} responses. Typical is the middle response time. Phone screens add some delay of their own, so compare only with your own results.</p>
+    <button class="btn primary" type="button" data-rx="keep">Save the result</button>
+    <div class="row"><button class="btn small" type="button" data-rx="go">Try again</button><button class="btn small" type="button" data-rx="close">Discard</button></div>`;
+}
+function rxStart(){
+  rxStop();Object.assign(rx,{phase:'run',rts:[],early:0,miss:0,msg:'',res:null,on:false});rxRender();
+  rx.t0=performance.now();
+  rx.clk=setInterval(()=>{const el=$('#rxLeft');if(!el||!rx)return;const s=Math.max(0,Math.ceil((RX.dur-(performance.now()-rx.t0))/1000));el.textContent=Math.floor(s/60)+':'+pad(s%60)},250);
+  rxWait();
+}
+function rxFb(t,early){
+  const d=$('#rxDot'),p=$('#rxPad');if(!d||!p)return;
+  d.textContent=t;p.classList.toggle('early',!!early);
+  clearTimeout(rx.fbT);rx.fbT=setTimeout(()=>{if(!rx||rx.on)return;d.textContent='';p.classList.remove('early')},700);
+}
+function rxWait(){
+  if(!rx||rx.phase!=='run')return;
+  if(performance.now()-rx.t0>=RX.dur){rxEnd();return}
+  rx.on=false;clearTimeout(rx.timer);
+  rx.timer=setTimeout(rxLight,RX.lo+Math.random()*(RX.hi-RX.lo));
+}
+/* The light goes on in an animation frame, and that frame's time is the start of the response time. */
+function rxLight(){
+  rx.raf=requestAnimationFrame(ts=>{
+    if(!rx||rx.phase!=='run')return;
+    const p=$('#rxPad'),d=$('#rxDot');clearTimeout(rx.fbT);p.classList.remove('early');p.classList.add('go');d.textContent='0';
+    rx.on=true;rx.onset=ts;
+    const tick=t=>{if(!rx||!rx.on)return;d.textContent=Math.max(0,Math.round(t-rx.onset));rx.raf=requestAnimationFrame(tick)};
+    rx.raf=requestAnimationFrame(tick);
+    rx.timer=setTimeout(()=>{if(!rx||!rx.on)return;rx.on=false;cancelAnimationFrame(rx.raf);p.classList.remove('go');rx.miss++;rxFb('Missed',true);rxWait()},RX.cap);
+  });
+}
+function rxTap(e){
+  if(!rx||rx.phase!=='run')return;e.preventDefault();
+  const now=performance.now(),ts=e.timeStamp>0&&e.timeStamp<=now+1&&now-e.timeStamp<1000?e.timeStamp:now,p=$('#rxPad');
+  if(rx.on){
+    rx.on=false;clearTimeout(rx.timer);cancelAnimationFrame(rx.raf);p.classList.remove('go');
+    const rt=Math.round(ts-rx.onset);
+    if(rt<100){rx.early++;rxFb('Too early',true)}else{rx.rts.push(rt);rxFb(rt+' ms')}
+  }else{rx.early++;rxFb('Too early',true)}
+  rxWait();
+}
+/* Missed lights count as 3 s responses, so they slow the typical time and count as slow. At least 8 real taps are needed. */
+function rxEnd(){
+  rxStop();const R=rx.rts,all=R.concat(Array(rx.miss).fill(RX.cap));rx.phase='done';
+  rx.res=R.length>=RX.min?{med:Math.round(slMedian(all)),slow:all.filter(v=>v>=RX.slow).length,early:rx.early,n:R.length}:null;
+  rxRender();
+}
+function rxKeep(){
+  const r=rx&&rx.res;if(!r)return;
+  const today=slKey(Date.now()),c=body.find(x=>x.d===today);
+  if(bF&&bF.d===today)bF.rt=r;
+  else if(c){c.rt=r;save()}
+  else{bdOpen(today);bF.rt=r}
+  rxClose();renderSleep();toast('Reaction test saved: '+r.med+' ms typical.');
+}
+$('#rx').addEventListener('pointerdown',e=>{if(e.target.closest('#rxPad'))rxTap(e)});
+$('#rx').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!rx)return;
+  const a=b.dataset.rx;
+  if(a==='go')rxStart();else if(a==='keep')rxKeep();else if(a==='close')rxClose();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rx)rxClose()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&rx&&rx.phase==='run'){rxStop();rx.phase='intro';rx.msg='The test stopped because the app went to the background. Start again when you’re ready.';rxRender()}});
 
 /* ---------- train ---------- */
 /* Exercise library. type: w = weighted reps, bw = bodyweight reps, t = timed hold.
@@ -1920,7 +2316,7 @@ function routCard(r){
 function renderTrain(){
   const key='vector.done.'+dayStart(Date.now()),done=store.get(key,{}),tp=todayPick(),tr=tp.rid?ROUT.find(r=>r.id===tp.rid):null;
   $('#train').innerHTML=
-    `<div class="panel mark"><span class="lab">Today</span><p><b>${tp.h}.</b> ${tp.p}</p>${sleepLine()}${tr?`<button class="btn" type="button" data-start="${tr.id}">Start ${tr.n}</button>`:''}</div>`+
+    `<div class="panel mark"><span class="lab">Today</span><p><b>${tp.h}.</b> ${tp.p}</p>${sleepLine()}${bodyLine()}${tr?`<button class="btn" type="button" data-start="${tr.id}">Start ${tr.n}</button>`:''}</div>`+
     `<div class="panel"><span class="lab">Food diary</span><p class="hint">Photos of your meals, a menu for today, and enough protein for your training. It opens your private Vector Fuel page in Claude.</p><a class="btn" href="${FUEL}${fuelHash()}" target="_blank" rel="noopener">Open food diary</a></div>`+
     `<h2 class="sub">Workouts</h2>`+ROUT.map(routCard).join('')+
     `<div class="panel"><span class="lab">Sound for runs and workouts</span><label class="toggle"><input type="checkbox" id="optVoice"${S.voice?' checked':''}> Voice cues</label><label class="toggle"><input type="checkbox" id="optBeeps"${S.beeps!==false?' checked':''}> Beeps</label><span class="hint">Your phone also vibrates when a timer ends.</span></div>`+
@@ -2227,17 +2623,20 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pv.open)pvLock()});
 
 /* ---------- routing and boot ---------- */
-const VIEWS=['run','log','debrief','train','sleep'];
+const VIEWS=['run','log','debrief','train','body'];
+/* #sleep, from links made before v0.8, opens the Body tab at its sleep part */
+const viewOf=h=>h==='sleep'?'body':VIEWS.includes(h)?h:'run';
 function route(){
   if(pv.open)pvLock();
-  let v=location.hash.slice(1);if(!VIEWS.includes(v))v='run';
+  if(rx)rxClose();
+  const h=location.hash.slice(1),v=viewOf(h);
   VIEWS.forEach(n=>$('#v-'+n).classList.toggle('on',n===v));
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-  if(v==='run'){renderIdle();if(R)paint()}if(v==='log')renderLog();if(v==='debrief')renderDebrief();if(v==='train')renderTrain();if(v==='sleep')renderSleep();
-  $('#main').scrollTop=0;
+  if(v==='run'){renderIdle();if(R)paint()}if(v==='log')renderLog();if(v==='debrief')renderDebrief();if(v==='train')renderTrain();if(v==='body')renderSleep();
+  $('#main').scrollTop=0;if(h==='sleep')slTop();
   if(v==='log'&&Date.now()-syncTry>60000)syncInbox();
 }
-function refresh(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'run';if(v==='run')renderIdle();else if(v==='log')renderLog();else if(v==='debrief')renderDebrief();else if(v==='sleep')renderSleep();else renderTrain()}
+function refresh(){const v=viewOf(location.hash.slice(1));if(v==='run')renderIdle();else if(v==='log')renderLog();else if(v==='debrief')renderDebrief();else if(v==='body')renderSleep();else renderTrain()}
 addEventListener('hashchange',route);
 const lost=store.get('vector.active',null);
 if(lost&&lost.dist>=50&&!runs.some(r=>r.id===lost.id)){runs.push(lost);save();setTimeout(()=>toast('An unfinished run was recovered and saved to your log.'),600)}
@@ -2256,7 +2655,7 @@ if(wa&&Array.isArray(wa.ex)&&wa.ex.length){
     if(rec.nsets&&!workouts.some(w=>w.id===rec.id)){workouts.push(rec);workouts.sort((a,b)=>a.start-b.start);save();setTimeout(()=>toast('An unfinished workout was saved to your log.'),600)}
   }
 }
-if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': Claude can now log your sleep, privately, through Link to Claude.'),900)}
+if(store.get('vector.ver',null)!==VERSION){store.set('vector.ver',VERSION);if(!W)setTimeout(()=>toast('Vector v'+VERSION+': the Sleep tab is now Body, with a daily body score from 0 to 100.'),900)}
 syncInbox();linkSoon(3000);
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 })();
