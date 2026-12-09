@@ -125,8 +125,8 @@
       "date": "2026-12-09",
       "type": "stretch",
       "name": "Stretching",
-      "min": null,
-      "note": "Bench lat, hamstring, chest and quad stretches"
+      "min": 20,
+      "note": "Lat, hamstring, chest, quad, full-body and calf stretches"
     }
   ],
   "removed": [
