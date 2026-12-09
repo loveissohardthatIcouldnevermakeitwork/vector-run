@@ -1149,7 +1149,8 @@ function mergeBox(box,priv,acc){
     if(!it||typeof it.id!=='string'||SY.gone.includes(it.id))return;
     const sig=JSON.stringify(it);
     if(it.k==='s'){if(priv)slMerge(it,sig,acc);return}
-    if(it.k==='b'){if(priv)bdMerge(it,sig,acc);return}
+    /* a body check; a version before v0.8 may have filed it as an activity, so that copy goes */
+    if(it.k==='b'){if(priv){const f=findSid(it.id);if(f){arrOf(f.k).splice(f.i,1);acc.changed++}bdMerge(it,sig,acc)}return}
     const f=findSid(it.id);
     if(f&&(!SY.seen[it.id]||SY.seen[it.id]===sig)){SY.seen[it.id]=sig;return}
     const made=fromInbox(it),rec=made[1];
