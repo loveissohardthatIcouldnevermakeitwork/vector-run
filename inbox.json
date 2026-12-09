@@ -118,6 +118,15 @@
           ]
         }
       ]
+    },
+    {
+      "id": "c-20261209-02",
+      "k": "a",
+      "date": "2026-12-09",
+      "type": "stretch",
+      "name": "Stretching",
+      "min": null,
+      "note": "Bench lat, hamstring, chest and quad stretches"
     }
   ],
   "removed": [
