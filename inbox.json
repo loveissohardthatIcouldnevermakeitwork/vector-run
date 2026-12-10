@@ -127,6 +127,16 @@
       "name": "Stretching",
       "min": 20,
       "note": "Lat, hamstring, chest, quad, full-body and calf stretches"
+    },
+    {
+      "id": "c-20261210-02",
+      "k": "a",
+      "date": "2026-12-10",
+      "time": "14:02",
+      "type": "stretch",
+      "name": "Stretching",
+      "min": 8,
+      "note": "Calf, hamstring and quad stretches"
     }
   ],
   "removed": [
