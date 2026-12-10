@@ -127,17 +127,10 @@
       "name": "Stretching",
       "min": 20,
       "note": "Lat, hamstring, chest, quad, full-body and calf stretches"
-    },
-    {
-      "id": "c-20261210-01",
-      "k": "r",
-      "date": "2026-12-10",
-      "km": 2,
-      "feel": "hard",
-      "note": "Rain, wet ground"
     }
   ],
   "removed": [
-    "c-20261112-01"
+    "c-20261112-01",
+    "c-20261210-01"
   ]
 }
