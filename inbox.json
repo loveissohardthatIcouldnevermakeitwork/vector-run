@@ -147,6 +147,83 @@
       "name": "Stretching",
       "min": 18,
       "note": "Standing hip flexor and quad stretches, wall pelvic tilts"
+    },
+    {
+      "id": "c-20261214-02",
+      "k": "w",
+      "date": "2026-12-14",
+      "time": "14:34",
+      "name": "Lunges and core",
+      "min": 22,
+      "feel": "good",
+      "note": "Slow dead bugs from set 2; hard planks",
+      "ex": [
+        {
+          "id": "revlunge",
+          "sets": [
+            [
+              0,
+              8
+            ],
+            [
+              0,
+              8
+            ]
+          ]
+        },
+        {
+          "n": "Dead bug",
+          "g": "core",
+          "sets": [
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "bridge",
+          "sets": [
+            [
+              0,
+              12
+            ],
+            [
+              0,
+              12
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "plank",
+          "sets": [
+            [
+              0,
+              20
+            ],
+            [
+              0,
+              20
+            ],
+            [
+              0,
+              20
+            ]
+          ]
+        }
+      ]
     }
   ],
   "removed": [
