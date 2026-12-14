@@ -137,6 +137,16 @@
       "name": "Stretching",
       "min": 14,
       "note": "Calf, hamstring, quad, chest and shoulder stretches"
+    },
+    {
+      "id": "c-20261214-01",
+      "k": "a",
+      "date": "2026-12-14",
+      "time": "14:13",
+      "type": "stretch",
+      "name": "Stretching",
+      "min": 8,
+      "note": "Standing hip flexor and quad stretches"
     }
   ],
   "removed": [
