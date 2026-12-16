@@ -224,6 +224,14 @@
           ]
         }
       ]
+    },
+    {
+      "id": "c-20261216-01",
+      "k": "a",
+      "date": "2026-12-16",
+      "type": "badminton",
+      "name": "Badminton",
+      "min": 90
     }
   ],
   "removed": [
