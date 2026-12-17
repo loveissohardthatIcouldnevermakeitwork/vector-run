@@ -243,6 +243,16 @@
       "name": "Stretching",
       "min": 8,
       "note": "Hamstring, calf and shoulder stretches"
+    },
+    {
+      "id": "c-20261217-01",
+      "k": "a",
+      "date": "2026-12-17",
+      "time": "14:44",
+      "type": "stretch",
+      "name": "Stretching",
+      "min": 14,
+      "note": "Calf, hamstring, hip flexor, shoulder and side-bend stretches"
     }
   ],
   "removed": [
