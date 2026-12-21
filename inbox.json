@@ -253,6 +253,44 @@
       "name": "Stretching",
       "min": 14,
       "note": "Calf, hamstring, hip flexor, shoulder and side-bend stretches"
+    },
+    {
+      "id": "c-20261221-01",
+      "k": "a",
+      "date": "2026-12-21",
+      "time": "15:16",
+      "type": "stretch",
+      "name": "Stretching",
+      "min": 16,
+      "note": "Calf, hamstring, standing quad, shoulder and side-bend stretches"
+    },
+    {
+      "id": "c-20261221-02",
+      "k": "w",
+      "date": "2026-12-21",
+      "time": "15:32",
+      "name": "Core",
+      "min": 10,
+      "ex": [
+        {
+          "n": "Dead bug",
+          "g": "core",
+          "sets": [
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              10
+            ]
+          ]
+        }
+      ]
     }
   ],
   "removed": [
