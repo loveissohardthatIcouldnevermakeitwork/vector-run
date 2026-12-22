@@ -291,6 +291,16 @@
           ]
         }
       ]
+    },
+    {
+      "id": "c-20261222-01",
+      "k": "a",
+      "date": "2026-12-22",
+      "time": "15:37",
+      "type": "stretch",
+      "name": "Stretching",
+      "min": 10,
+      "note": "Calf, hamstring, standing hip flexor and quad stretches"
     }
   ],
   "removed": [
