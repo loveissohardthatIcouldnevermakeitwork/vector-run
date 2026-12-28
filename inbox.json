@@ -321,6 +321,63 @@
       "name": "Stretching",
       "min": 7,
       "note": "Calf, hamstring and quad stretches"
+    },
+    {
+      "id": "c-20261228-02",
+      "k": "w",
+      "date": "2026-12-28",
+      "time": "15:44",
+      "name": "Core",
+      "min": 14,
+      "ex": [
+        {
+          "id": "plank",
+          "sets": [
+            [
+              0,
+              30
+            ]
+          ]
+        },
+        {
+          "n": "Dead bug",
+          "g": "core",
+          "sets": [
+            [
+              0,
+              15
+            ]
+          ]
+        },
+        {
+          "id": "bridge",
+          "sets": [
+            [
+              0,
+              15
+            ]
+          ]
+        },
+        {
+          "n": "Mountain climber",
+          "g": "core",
+          "sets": [
+            [
+              0,
+              20
+            ]
+          ]
+        },
+        {
+          "id": "sideplank",
+          "sets": [
+            [
+              0,
+              20
+            ]
+          ]
+        }
+      ]
     }
   ],
   "removed": [
