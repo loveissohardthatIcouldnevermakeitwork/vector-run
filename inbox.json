@@ -378,6 +378,16 @@
           ]
         }
       ]
+    },
+    {
+      "id": "c-20261229-01",
+      "k": "a",
+      "date": "2026-12-29",
+      "time": "18:00",
+      "type": "stretch",
+      "name": "Stretching",
+      "min": 5,
+      "note": "Calf, hamstring and quad stretches"
     }
   ],
   "removed": [
