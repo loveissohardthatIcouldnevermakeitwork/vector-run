@@ -398,6 +398,53 @@
       "name": "Stretching",
       "min": 4,
       "note": "Calf, hamstring and quad stretches"
+    },
+    {
+      "id": "c-20261230-02",
+      "k": "w",
+      "date": "2026-12-30",
+      "time": "13:50",
+      "name": "Core",
+      "min": 8,
+      "ex": [
+        {
+          "id": "plank",
+          "sets": [
+            [
+              0,
+              20
+            ]
+          ]
+        },
+        {
+          "n": "Dead bug",
+          "g": "core",
+          "sets": [
+            [
+              0,
+              15
+            ]
+          ]
+        },
+        {
+          "id": "bridge",
+          "sets": [
+            [
+              0,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "sideplank",
+          "sets": [
+            [
+              0,
+              20
+            ]
+          ]
+        }
+      ]
     }
   ],
   "removed": [
