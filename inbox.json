@@ -453,6 +453,16 @@
       "type": "badminton",
       "name": "Badminton",
       "min": 60
+    },
+    {
+      "id": "c-20261231-02",
+      "k": "a",
+      "date": "2026-12-31",
+      "time": "15:23",
+      "type": "stretch",
+      "name": "Stretching",
+      "min": 5,
+      "note": "Calf, hamstring and quad stretches"
     }
   ],
   "removed": [
